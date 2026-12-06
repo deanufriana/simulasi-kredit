@@ -7,10 +7,21 @@ import { Button } from "@/components/ui/button";
 import { RangeSlider } from "@/components/ui/range-slider";
 import { AlertCircle, TrendingDown, Landmark, ArrowRight } from "lucide-react";
 import { calculateAffordability } from "@/lib/kpr";
+import {
+  CURRENCIES,
+  CURRENCY_LIST,
+  convertFromIdr,
+  convertToIdr,
+  formatCurrency,
+  useFxRates,
+  type CurrencyCode,
+} from "@/lib/fx";
 import { idrFormatter } from "@/lib/utils";
 
 export default function Jangkauan() {
   const navigate = useNavigate();
+  const [incomeCurrency, setIncomeCurrency] = useState<CurrencyCode>("IDR");
+  const { rates, date: fxDate, isFallback: fxFallback } = useFxRates();
   const [form, setForm] = useState({
     income: 15000000,
     debts: 0,
@@ -19,11 +30,36 @@ export default function Jangkauan() {
     tenor: 15,
   });
 
+  const activeCurrencyMeta = CURRENCIES[incomeCurrency];
+
+  const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
+    if (nextCurrency === incomeCurrency) return;
+    const currentIdr = convertToIdr(form.income, incomeCurrency, rates);
+    const converted = convertFromIdr(currentIdr, nextCurrency, rates);
+    const rounded =
+      nextCurrency === "IDR"
+        ? Math.round(converted / 500_000) * 500_000
+        : Math.round(converted / 50) * 50;
+    setIncomeCurrency(nextCurrency);
+    setForm((prev) => ({
+      ...prev,
+      income: Math.max(0, rounded),
+    }));
+  };
+
   const handleChange = (values: NumberFormatValues, name: keyof typeof form) => {
     setForm((prev) => ({ ...prev, [name]: values.floatValue ?? 0 }));
   };
 
-  const results = useMemo(() => calculateAffordability(form), [form]);
+  const incomeIdr = useMemo(
+    () => convertToIdr(form.income, incomeCurrency, rates),
+    [form.income, incomeCurrency, rates],
+  );
+
+  const results = useMemo(
+    () => calculateAffordability({ ...form, income: incomeIdr }),
+    [form, incomeIdr],
+  );
 
   return (
     <div className="container py-5 sm:py-6 space-y-6">
@@ -43,33 +79,63 @@ export default function Jangkauan() {
         <div className="lg:col-span-7 p-4 sm:p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="income" className="text-sm font-semibold text-foreground">
-                Penghasilan Bersih Bulanan (Take Home Pay)
-              </Label>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <Label htmlFor="income" className="text-sm font-semibold text-foreground">
+                  Penghasilan Bersih Bulanan (Take Home Pay)
+                </Label>
+                <div
+                  className="inline-flex rounded-md border bg-muted/40 p-0.5 text-[11px] font-semibold"
+                  role="group"
+                  aria-label="Mata uang penghasilan"
+                >
+                  {CURRENCY_LIST.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => handleCurrencyChange(code)}
+                      className={`px-2 py-0.5 rounded-sm transition-colors ${
+                        incomeCurrency === code
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <NumericFormat
                 id="income"
                 customInput={Input}
                 className="h-10 text-base font-bold border border-input bg-background tabular-nums"
                 value={form.income}
-                prefix="Rp "
+                prefix={activeCurrencyMeta.prefix}
                 allowNegative={false}
                 thousandSeparator="."
                 decimalSeparator=","
                 onValueChange={(v) => handleChange(v, "income")}
               />
               <RangeSlider
-                min={3_000_000}
-                max={100_000_000}
-                step={1_000_000}
+                min={activeCurrencyMeta.sliderMin}
+                max={activeCurrencyMeta.sliderMax}
+                step={activeCurrencyMeta.sliderStep}
                 value={form.income}
                 onChange={(val) => setForm((prev) => ({ ...prev, income: val }))}
                 ariaLabel="Geser penghasilan bulanan"
-                minLabel="Rp 3 Jt"
-                maxLabel="Rp 100 Jt"
+                minLabel={activeCurrencyMeta.minLabel}
+                maxLabel={activeCurrencyMeta.maxLabel}
               />
-              <p className="text-xs text-muted-foreground">
-                Gabungan penghasilan suami &amp; istri jika joint income.
-              </p>
+              {incomeCurrency !== "IDR" ? (
+                <p className="text-xs text-primary font-medium tabular-nums">
+                  ≈ {idrFormatter.format(incomeIdr)} / bln ·{" "}
+                  {fxFallback ? "Kurs estimasi" : `Kurs ECB ${fxDate ?? ""}`} (1 {incomeCurrency} ={" "}
+                  {idrFormatter.format(rates[incomeCurrency])})
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Gabungan penghasilan suami &amp; istri jika joint income.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -201,7 +267,7 @@ export default function Jangkauan() {
               <p className="text-[11px] text-muted-foreground text-right">Batas Aman Bank: 30%</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-5 border-t">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-5 border-t">
               <div className="p-3.5 rounded-md bg-background border space-y-1">
                 <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                   <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
@@ -219,6 +285,16 @@ export default function Jangkauan() {
                 <p className="text-base sm:text-lg font-semibold tabular-nums text-foreground">
                   {idrFormatter.format(results.maxInstallment)}
                 </p>
+                {incomeCurrency !== "IDR" && (
+                  <p className="text-[11px] text-muted-foreground tabular-nums">
+                    ≈{" "}
+                    {formatCurrency(
+                      convertFromIdr(results.maxInstallment, incomeCurrency, rates),
+                      incomeCurrency,
+                    )}{" "}
+                    / bln
+                  </p>
+                )}
               </div>
             </div>
           </div>
