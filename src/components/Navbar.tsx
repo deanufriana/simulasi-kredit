@@ -5,15 +5,30 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/lib/theme";
 
+const NAV_LINKS = [
+  { name: "Kalkulator", href: "/" },
+  { name: "Cek Jangkauan", href: "/jangkauan" },
+  { name: "Panduan", href: "/panduan" },
+  { name: "Tentang", href: "/tentang" },
+] as const;
+
 export function Navbar() {
   const { resolvedTheme, setTheme } = useTheme();
   const location = useLocation();
-  const [mounted, setMounted] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    setIsMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMenuOpen]);
 
   const handleToggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
     const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
@@ -59,99 +74,92 @@ export function Navbar() {
     });
   };
 
-  const navLinks = [
-    { name: "Kalkulator", href: "/" },
-    { name: "Cek Jangkauan", href: "/jangkauan" },
-    { name: "Panduan", href: "/panduan" },
-    { name: "Tentang", href: "/tentang" },
-  ];
+  const themeLabel = resolvedTheme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap";
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background">
-      <nav aria-label="Utama" className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2" onClick={() => setIsMenuOpen(false)}>
-          <div className="bg-primary/10 p-2 rounded-md">
-            <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
-          </div>
-          <span className="text-lg font-bold tracking-tight text-foreground">Simulasi KPR</span>
-        </Link>
+      <nav aria-label="Utama" className="container flex h-14 items-center justify-between">
+        <div className="flex items-center">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="bg-primary text-primary-foreground p-1.5 rounded-sm">
+              <Calculator className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="text-base font-bold tracking-tight text-foreground">Simulasi KPR</span>
+          </Link>
 
-        {/* Desktop Navigation */}
-        <div className="flex items-center gap-2">
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground mr-6">
-            {navLinks.map((link) => {
+          <div className="hidden md:block h-5 w-px bg-border mx-6" aria-hidden="true" />
+
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center gap-6 text-sm font-medium">
+            {NAV_LINKS.map((link) => {
               const isActive = location.pathname === link.href;
               return (
                 <Link
                   key={link.name}
                   to={link.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`transition-colors hover:text-primary relative group py-1 ${
-                    isActive ? "text-primary font-semibold" : ""
+                  className={`inline-flex items-center h-14 border-b-2 transition-colors ${
+                    isActive
+                      ? "border-primary text-foreground font-semibold"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {link.name}
-                  <span
-                    className={`absolute -bottom-0.5 left-0 h-0.5 bg-primary transition-all ${
-                      isActive ? "w-full" : "w-0 group-hover:w-full"
-                    }`}
-                  />
                 </Link>
               );
             })}
           </div>
+        </div>
 
-          <div className="flex items-center gap-1">
-            {mounted && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleToggleTheme}
-                className="rounded-md relative overflow-hidden"
-                aria-label="Toggle theme"
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleToggleTheme}
+            className="h-9 w-9 rounded-md relative overflow-hidden"
+            aria-label={themeLabel}
+            title={themeLabel}
+          >
+            {resolvedTheme === "dark" ? (
+              <span
+                key="sun"
+                className="inline-flex items-center justify-center animate-in spin-in-45 fade-in duration-200"
               >
-                {resolvedTheme === "dark" ? (
-                  <span
-                    key="sun"
-                    className="inline-flex items-center justify-center animate-in spin-in-45 fade-in duration-200"
-                  >
-                    <Sun className="h-5 w-5 text-amber-400" aria-hidden="true" />
-                  </span>
-                ) : (
-                  <span
-                    key="moon"
-                    className="inline-flex items-center justify-center animate-in spin-in-45 fade-in duration-200"
-                  >
-                    <Moon className="h-5 w-5 text-slate-700" aria-hidden="true" />
-                  </span>
-                )}
-              </Button>
+                <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              </span>
+            ) : (
+              <span
+                key="moon"
+                className="inline-flex items-center justify-center animate-in spin-in-45 fade-in duration-200"
+              >
+                <Moon className="h-4 w-4 text-foreground" aria-hidden="true" />
+              </span>
             )}
+          </Button>
 
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden rounded-md"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              aria-label="Toggle menu"
-              aria-expanded={isMenuOpen}
-            >
-              {isMenuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              )}
-            </Button>
-          </div>
+          {/* Mobile Menu Button */}
+          <Button
+            variant="outline"
+            size="icon"
+            className="md:hidden h-9 w-9 rounded-md"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label={isMenuOpen ? "Tutup menu" : "Buka menu"}
+            aria-expanded={isMenuOpen}
+          >
+            {isMenuOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
+          </Button>
         </div>
       </nav>
 
       {/* Mobile Navigation */}
       {isMenuOpen && (
         <div className="md:hidden border-t bg-background animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="container py-6 flex flex-col gap-2">
-            {navLinks.map((link) => {
+          <div className="container py-3 flex flex-col gap-1">
+            {NAV_LINKS.map((link) => {
               const isActive = location.pathname === link.href;
               return (
                 <Link
@@ -159,10 +167,10 @@ export function Navbar() {
                   to={link.href}
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setIsMenuOpen(false)}
-                  className={`text-lg font-semibold py-2.5 transition-colors hover:text-primary block border-l-4 pl-4 rounded-r-sm ${
+                  className={`min-h-11 flex items-center px-3 rounded-sm text-sm transition-colors ${
                     isActive
-                      ? "border-primary text-primary bg-primary/5"
-                      : "border-transparent hover:border-primary"
+                      ? "bg-muted text-foreground font-semibold"
+                      : "text-muted-foreground font-medium hover:bg-muted/60 hover:text-foreground"
                   }`}
                 >
                   {link.name}
