@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
+import { trackEvent } from "@/lib/analytics";
 import {
   ArrowRight,
   TrendingUp,
@@ -41,6 +42,7 @@ export default function Panduan() {
             </div>
             <Link
               to="/?type=kendaraan&method=flat"
+              onClick={() => trackEvent("Panduan", "Try Calculator", "flat")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4 self-start"
             >
               Coba di Kalkulator
@@ -58,6 +60,7 @@ export default function Panduan() {
             </div>
             <Link
               to="/?type=kur&method=effective&per=month"
+              onClick={() => trackEvent("Panduan", "Try Calculator", "effective")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4 self-start"
             >
               Coba di Kalkulator
@@ -75,6 +78,7 @@ export default function Panduan() {
             </div>
             <Link
               to="/?type=kpr&method=annuity"
+              onClick={() => trackEvent("Panduan", "Try Calculator", "annuity")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4 self-start"
             >
               Coba di Kalkulator

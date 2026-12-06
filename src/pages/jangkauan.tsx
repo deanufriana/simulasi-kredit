@@ -16,6 +16,7 @@ import {
   useFxRates,
   type CurrencyCode,
 } from "@/lib/fx";
+import { trackEvent } from "@/lib/analytics";
 import { idrFormatter } from "@/lib/utils";
 
 export default function Jangkauan() {
@@ -34,6 +35,7 @@ export default function Jangkauan() {
 
   const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
     if (nextCurrency === incomeCurrency) return;
+    trackEvent("Affordability", "Select Currency", nextCurrency);
     const currentIdr = convertToIdr(form.income, incomeCurrency, rates);
     const converted = convertFromIdr(currentIdr, nextCurrency, rates);
     const rounded =
@@ -304,6 +306,7 @@ export default function Jangkauan() {
               className="w-full h-11 font-semibold gap-2"
               disabled={results.maxLoan <= 0}
               onClick={() => {
+                trackEvent("Affordability", "Simulate Max Loan", incomeCurrency);
                 const params = new URLSearchParams({
                   jumlah: String(Math.round(results.maxLoan)),
                   fixRate: String(form.rate),

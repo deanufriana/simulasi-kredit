@@ -59,6 +59,7 @@ import {
   useFxRates,
   type CurrencyCode,
 } from "@/lib/fx";
+import { trackEvent } from "@/lib/analytics";
 import { idrFormatter } from "@/lib/utils";
 
 const LOAN_TYPE_LIST = Object.values(LOAN_TYPE_PRESETS);
@@ -203,9 +204,11 @@ function Index() {
     setForm(structuredClone(preset.defaultForm));
     setShowPropertyMode(false);
     setStatusMessage(`Preset ${preset.label} diterapkan.`);
+    trackEvent("Calculator", "Select Loan Type", nextType);
   };
 
   const handleMethodChange = (nextMethod: InterestMethod) => {
+    trackEvent("Calculator", "Select Method", nextMethod);
     setForm((prev) => ({
       ...prev,
       method: nextMethod,
@@ -345,6 +348,7 @@ function Index() {
       await navigator.clipboard.writeText(url);
       setCopiedLink(true);
       setStatusMessage("Tautan simulasi berhasil disalin ke clipboard.");
+      trackEvent("Calculator", "Share Link", loanType);
       setTimeout(() => setCopiedLink(false), 2500);
     } catch {
       setStatusMessage("Gagal menyalin tautan.");
@@ -404,6 +408,7 @@ function Index() {
 
     setScenarios([...scenarios, newScenario]);
     setStatusMessage(`Skenario "${scenarioName}" disimpan.`);
+    trackEvent("Scenario", "Save", loanType);
     setScenarioName("");
     setIsSaving(false);
   };
@@ -421,12 +426,17 @@ function Index() {
   };
 
   const toggleComparison = (id: string) => {
-    setSelectedScenarioIds((prev) =>
-      prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id],
-    );
+    setSelectedScenarioIds((prev) => {
+      const isAdding = !prev.includes(id);
+      if (isAdding) {
+        trackEvent("Scenario", "Compare", loanType);
+      }
+      return isAdding ? [...prev, id] : prev.filter((sid) => sid !== id);
+    });
   };
 
   const handleExportExcel = async () => {
+    trackEvent("Calculator", "Export Excel", loanType);
     await exportKprExcel(form, tableAngsuran, fixMonthsCount);
   };
 
@@ -445,6 +455,7 @@ function Index() {
 
   const handleIncomeCurrencyChange = (nextCurrency: CurrencyCode) => {
     if (nextCurrency === incomeCurrency) return;
+    trackEvent("DTI", "Select Currency", nextCurrency);
     const currentIdr = convertToIdr(monthlyIncome, incomeCurrency, fxRates);
     const converted = convertFromIdr(currentIdr, nextCurrency, fxRates);
     const rounded =
@@ -1301,7 +1312,10 @@ function Index() {
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    trackEvent("Calculator", "Switch Tab", tab.id);
+                  }}
                   className={`px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap -mb-px ${
                     isSelected
                       ? "border-primary text-foreground"
