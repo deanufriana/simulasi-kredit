@@ -84,7 +84,9 @@ export function Navbar() {
             <div className="bg-primary text-primary-foreground p-1.5 rounded-sm">
               <Calculator className="h-4 w-4" aria-hidden="true" />
             </div>
-            <span className="text-base font-bold tracking-tight text-foreground">Simulasi KPR</span>
+            <span className="text-base font-bold tracking-tight text-foreground">
+              Simulasi Kredit
+            </span>
           </Link>
 
           <div className="hidden md:block h-5 w-px bg-border mx-6" aria-hidden="true" />

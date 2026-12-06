@@ -3,6 +3,7 @@ import {
   DEFAULT_FORM,
   calculateAffordability,
   calculateAmortization,
+  estimateEffectiveRateFromFlat,
   parseFormFromSearchParams,
   type KprForm,
 } from "@/lib/kpr";
@@ -56,6 +57,49 @@ describe("calculateAmortization", () => {
     expect(rows[0].angsuranBunga).toBe(0);
     expect(rows[119].saldoPokok).toBeCloseTo(0, 2);
   });
+
+  it("computes flat-rate loan with month tenor", () => {
+    const form: KprForm = {
+      loanType: "kta",
+      method: "flat",
+      per: "month",
+      pinjaman: { jumlah: 24_000_000, periode: 24 },
+      bungaFix: { percentage: 12, periode: 24, total: 0 },
+      bungaFloating: { percentage: 12, periode: 0, total: 0 },
+    };
+    const rows = calculateAmortization(form);
+    expect(rows).toHaveLength(24);
+    expect(rows[0].angsuranPokok).toBeCloseTo(1_000_000, 2);
+    expect(rows[0].angsuranBunga).toBeCloseTo(240_000, 2);
+    expect(rows[0].jumlahAngsuran).toBeCloseTo(1_240_000, 2);
+    expect(rows[23].jumlahAngsuran).toBeCloseTo(1_240_000, 2);
+    expect(rows[23].saldoPokok).toBeCloseTo(0, 2);
+  });
+
+  it("computes effective-rate loan with constant principal and declining installment", () => {
+    const form: KprForm = {
+      loanType: "kur",
+      method: "effective",
+      per: "month",
+      pinjaman: { jumlah: 120_000_000, periode: 12 },
+      bungaFix: { percentage: 12, periode: 12, total: 0 },
+      bungaFloating: { percentage: 12, periode: 0, total: 0 },
+    };
+    const rows = calculateAmortization(form);
+    expect(rows).toHaveLength(12);
+    expect(rows[0].angsuranPokok).toBeCloseTo(10_000_000, 2);
+    expect(rows[0].angsuranBunga).toBeCloseTo(1_200_000, 2);
+    expect(rows[11].angsuranBunga).toBeCloseTo(100_000, 2);
+    expect(rows[11].jumlahAngsuran).toBeLessThan(rows[0].jumlahAngsuran);
+    expect(rows[11].saldoPokok).toBeCloseTo(0, 2);
+  });
+});
+
+describe("estimateEffectiveRateFromFlat", () => {
+  it("converts 6% flat over 60 months to ~10.8% effective", () => {
+    const eff = estimateEffectiveRateFromFlat(6, 60);
+    expect(eff).toBeCloseTo(10.8, 1);
+  });
 });
 
 describe("parseFormFromSearchParams", () => {
@@ -70,9 +114,27 @@ describe("parseFormFromSearchParams", () => {
     });
     const parsed = parseFormFromSearchParams(params);
     expect(parsed).not.toBeNull();
+    expect(parsed?.loanType).toBe("kpr");
+    expect(parsed?.method).toBe("annuity");
     expect(parsed?.bungaFix.percentage).toBe(3.99);
     expect(parsed?.bungaFloating.percentage).toBe(11.5);
     expect(parsed?.bungaFloating.periode).toBe(17);
+  });
+
+  it("parses generalized loan type, method, and month unit", () => {
+    const params = new URLSearchParams({
+      type: "kta",
+      method: "flat",
+      jumlah: "50000000",
+      per: "month",
+      tenor: "24",
+      fixRate: "10",
+    });
+    const parsed = parseFormFromSearchParams(params);
+    expect(parsed?.loanType).toBe("kta");
+    expect(parsed?.method).toBe("flat");
+    expect(parsed?.per).toBe("month");
+    expect(parsed?.pinjaman.periode).toBe(24);
   });
 
   it("returns null when no calculator params are present", () => {

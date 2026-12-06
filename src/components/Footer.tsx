@@ -72,19 +72,20 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t bg-background py-10 mt-20">
-      <div className="container px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
+    <footer className="border-t bg-background py-6 mt-10">
+      <div className="container">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
           {/* Brand & Summary */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
                 <Calculator className="w-4 h-4 text-primary-foreground" aria-hidden="true" />
               </div>
-              <span className="font-bold text-lg tracking-tight">Simulasi KPR</span>
+              <span className="font-bold text-lg tracking-tight">Simulasi Kredit</span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
-              Alat bantu perencanaan KPR dengan rincian cicilan fixed dan floating yang transparan.
+              Alat bantu perencanaan kredit untuk KPR, kendaraan, KTA, dan pinjaman usaha secara
+              transparan.
             </p>
             <div className="flex items-center gap-2 pt-1">
               {socialLinks.map((social) => (
@@ -148,9 +149,9 @@ export function Footer() {
         </div>
 
         {/* Copyright Area */}
-        <div className="pt-6 border-t border-border/60 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted-foreground">
+        <div className="pt-4 border-t border-border/60 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
-            <span>&copy; {currentYear} Simulasi KPR. Dibuat oleh</span>
+            <span>&copy; {currentYear} Simulasi Kredit. Dibuat oleh</span>
             <a
               href="https://github.com/deanufriana"
               target="_blank"

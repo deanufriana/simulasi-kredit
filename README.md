@@ -1,80 +1,76 @@
-# 🏠 Simulasi KPR (Kredit Pemilikan Rumah)
+# Simulasi Kredit (KPR, Kendaraan, KTA & KUR)
 
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
-[![Vite](https://img.shields.io/badge/vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+Indonesian loan and mortgage calculator built with React, TypeScript, Vite+, and Tailwind CSS v4. Simulate annuity (fixed + floating), flat, and effective-rate loans, check affordability, compare scenarios, and export amortization schedules to Excel.
 
-A professional, high-performance Mortgage Calculator (Simulasi KPR) built with React and Vite. This application provides a comprehensive suite for financial planning, allowing users to simulate complex mortgage scenarios, check property affordability, and compare options side-by-side.
+Live demo: [deanufriana.github.io/simulasi-kredit](https://deanufriana.github.io/simulasi-kredit/)
 
-## ✨ Features
+## Features
 
-- 💾 **Scenario Management**: Save multiple simulations to local storage with custom names.
-- 📊 **Side-by-Side Comparison**: Select and compare multiple saved scenarios in a tidy, interactive table to find the best deal.
-- 🏠 **Affordability Calculator**: "Cek Jangkauan" tool to estimate maximum property price based on debt-to-income (DTI) rules.
-- 📑 **Comprehensive Amortization Table**: View a detailed month-by-month breakdown of your installments.
-- 📉 **Dual Interest Rates**: Simulate scenarios with an initial fixed interest rate followed by a floating rate.
-- 🔢 **Real-time Calculations**: Instant updates as you modify loan amount, period, or interest rates.
-- 📥 **Excel Export**: Export full amortization tables to professional `.xlsx` files.
-- 🌓 **Dark Mode Support**: Premium, responsive UI with a modern aesthetic.
-- 🎥 **Integrated Guide**: Includes a helpful video guide to understand KPR concepts.
+- **Multiple Loan Presets**: Quick presets for **KPR**, **Mobil / Motor (KKB)**, **KTA / Multiguna**, and **KUR / Usaha**, with `Tahun` or `Bulan` tenors.
+- **3 Interest Methods**:
+  - **Anuitas**: Fixed-rate promo followed by floating rate (with monthly jump calculation).
+  - **Flat**: Constant principal and interest with equivalent annual effective rate conversion.
+  - **Efektif (Menurun)**: Constant principal with declining interest based on remaining balance.
+- **Asset Price & DP Mode**: Optionally calculate loan principal from property/vehicle price and down payment (% or nominal Rp).
+- **Principal vs. Interest Chart**: Interactive yearly stacked bar chart highlighting fixed-to-floating transitions.
+- **Yearly & Monthly Amortization Schedule**: Switch between yearly summaries and a full month-by-month breakdown.
+- **Saved Scenarios & Comparison**: Save simulations to `localStorage`, reload them anytime, and compare multiple scenarios side-by-side.
+- **Shareable Links**: Copy a URL with encoded simulation parameters to share or bookmark.
+- **Formula-Driven Excel Export**: Export the full schedule to `.xlsx` using live Excel formulas (`PMT`, `FV`, `SUM`) so numbers recalculate if inputs are edited in Excel.
+- **Affordability Calculator (Cek Jangkauan)**: Estimate maximum loan and purchase price based on monthly income, existing debts, down payment, and the 30% DTI rule.
+- **Credit Guide**: Practical reference comparing Flat, Effective, and Annuity rates plus KPR fixed vs. floating concepts.
+- **Light & Dark Mode**: Automatic system detection with a persistent theme toggle.
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v14 or later)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
+- [Node.js](https://nodejs.org/) `>= 22`
+- `npm`
 
 ### Installation
 
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/deanufriana/simulasi-kpr.git
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd simulasi-kpr
-   ```
-
-3. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-### Development
-
-Run the development server:
-
 ```bash
+git clone https://github.com/deanufriana/simulasi-kredit.git
+cd simulasi-kredit
+npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser to see the application.
+### Scripts
 
-### Build
+| Command           | Description                               |
+| ----------------- | ----------------------------------------- |
+| `npm run dev`     | Start the local development server        |
+| `npm run build`   | Type-check with `tsc` and build `dist/`   |
+| `npm run preview` | Preview the production build locally      |
+| `npm test`        | Run Vitest unit tests (`vp test run`)     |
+| `npm run check`   | Format, lint, and type-check (`vp check`) |
+| `npm run fmt`     | Auto-fix formatting and lint issues       |
 
-To build the project for production:
+## Project Structure
 
-```bash
-npm run build
+```text
+src/
+├── lib/
+│   ├── kpr.ts            # Amortization, yearly breakdown, and DTI affordability math
+│   ├── kpr.test.ts       # Unit tests for KPR calculations and URL parsing
+│   ├── exportExcel.ts    # Lazy-loaded .xlsx generator with live Excel formulas
+│   ├── theme.tsx         # Client-side light/dark/system theme provider
+│   └── utils.ts          # Classname helper and shared IDR currency formatter
+├── components/           # Navbar, Footer, AmortizationChart, ScenarioComparison, UI primitives
+└── pages/                # Route pages: /, /jangkauan, /panduan, /tentang
 ```
 
-The output will be in the `dist` folder.
+## Tech Stack
 
-## 🛠️ Built With
+- **React 19** + **TypeScript 6**
+- **Vite+** (Vite 8, Rolldown, Vitest, Oxlint, Oxfmt)
+- **Tailwind CSS v4** (`@tailwindcss/vite`, `tw-animate-css`)
+- **Radix UI** + **Lucide Icons**
+- **react-number-format** (`NumericFormat`)
+- **write-excel-file** (lazy-loaded on export)
 
-- **React 18** - UI Framework
-- **Vite** - High-speed build tool
-- **Tailwind CSS** - Utility-first styling
-- **shadcn/ui** - Premium UI components
-- **Framer Motion** - Smooth transitions and animations
-- **ExcelJS** - Professional spreadsheet generation
-- **TypeScript** - Type safety and reliability
+## License
 
-## 📄 License
-
-This project is open-source and available under the MIT License.
+MIT

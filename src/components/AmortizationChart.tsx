@@ -50,7 +50,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
           <CardTitle className="text-base font-bold">Porsi Pokok vs. Bunga per Tahun</CardTitle>
           {floatingStartYear && (
             <p className="text-xs text-muted-foreground mt-0.5">
-              Lonjakan pada tahun ke-{floatingStartYear} menandai dimulainya masa bunga floating.
+              Perubahan pada tahun ke-{floatingStartYear} menandai dimulainya masa bunga floating.
             </p>
           )}
         </div>
@@ -65,12 +65,12 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
           </span>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <figure className="space-y-2.5">
+      <CardContent className="space-y-3">
+        <figure className="space-y-2">
           <div className="flex gap-3">
             {/* Y-axis reference labels */}
             <div
-              className="flex flex-col justify-between h-44 py-1 text-[10px] font-medium text-muted-foreground tabular-nums select-none shrink-0 text-right w-9"
+              className="flex flex-col justify-between h-36 py-1 text-[10px] font-medium text-muted-foreground tabular-nums select-none shrink-0 text-right w-9"
               aria-hidden="true"
             >
               <span>{formatCompactIdr(maxAnnualPayment)}</span>
@@ -80,7 +80,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
 
             {/* Bars + horizontal reference lines */}
             <div
-              className="relative flex-1 h-44 flex items-end gap-1 sm:gap-1.5 pt-2 pb-0 border-b border-border"
+              className="relative flex-1 h-36 flex items-end gap-1 sm:gap-1.5 pt-2 pb-0 border-b border-border"
               role="group"
               aria-label={`Grafik komposisi pembayaran pokok dan bunga selama ${data.length} tahun`}
             >
@@ -150,7 +150,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
           </div>
 
           {activeItem && (
-            <figcaption className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-md bg-muted/40 border text-xs tabular-nums">
+            <figcaption className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-2.5 rounded-md bg-muted/40 border text-xs tabular-nums">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">Periode</p>
                 <p className="font-semibold text-foreground mt-0.5">

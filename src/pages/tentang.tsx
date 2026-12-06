@@ -1,5 +1,4 @@
 import { FileText, Mail, ExternalLink, Laptop, CheckCircle2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 
@@ -32,21 +31,21 @@ export default function Tentang() {
   };
 
   return (
-    <div className="container py-12 space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="container py-5 sm:py-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* Hero / Vision Section */}
-      <section className="max-w-4xl mx-auto space-y-4">
+      <section className="space-y-4">
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
-          Menyederhanakan Perencanaan Keuangan KPR
+          Menyederhanakan Perencanaan Kredit &amp; Cicilan
         </h1>
         <p className="text-base text-muted-foreground leading-relaxed max-w-2xl">
-          Simulasi KPR dibangun dengan tujuan sederhana: menyediakan alat yang transparan dan mudah
-          digunakan bagi pembeli rumah di Indonesia untuk memahami komitmen KPR mereka tanpa
-          kerumitan.
+          Simulasi Kredit dibangun dengan tujuan sederhana: menyediakan alat yang transparan dan
+          mudah digunakan untuk memahami komitmen cicilan KPR, kendaraan, KTA, maupun pinjaman usaha
+          tanpa kerumitan.
         </p>
       </section>
 
       {/* Projects Section --> My Other Apps */}
-      <section className="max-w-4xl mx-auto space-y-6">
+      <section className="space-y-6">
         <div className="space-y-1">
           <h2 className="text-2xl font-bold">Aplikasi Lainnya</h2>
           <p className="text-sm text-muted-foreground">
@@ -54,7 +53,7 @@ export default function Tentang() {
           </p>
         </div>
 
-        <div className="border rounded-md bg-card divide-y divide-border overflow-hidden">
+        <div className="border rounded-lg bg-card divide-y divide-border overflow-hidden">
           {otherApps.map((app) => (
             <div key={app.name} className="group flex flex-col md:flex-row">
               <div className="md:w-1/4 bg-muted/30 flex items-center justify-center p-8 group-hover:bg-primary/5 transition-colors border-b md:border-b-0 md:border-r">
@@ -98,46 +97,43 @@ export default function Tentang() {
         </div>
 
         {/* Contact CTA */}
-        <Card className="bg-primary text-primary-foreground border-none">
-          <CardContent className="p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-left">
-              <h3 className="text-2xl font-bold">Tertarik untuk Berkolaborasi?</h3>
-              <p className="text-primary-foreground/80">
-                Saya selalu terbuka untuk mendiskusikan proyek baru atau ide kreatif lainnya.
-              </p>
-            </div>
-            <Button
-              asChild
-              size="lg"
-              variant="secondary"
-              className="rounded-md font-bold"
-              onClick={handleContactClick}
-            >
-              <a href="mailto:devi.nufriana@gmail.com">
-                <Mail className="w-5 h-5 mr-2" aria-hidden="true" /> Hubungi Saya
-              </a>
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="border rounded-lg bg-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-foreground">Tertarik untuk Berkolaborasi?</h3>
+            <p className="text-sm text-muted-foreground">
+              Saya selalu terbuka untuk mendiskusikan proyek baru atau ide kreatif lainnya.
+            </p>
+          </div>
+          <Button
+            asChild
+            className="self-start md:self-auto shrink-0 font-semibold"
+            onClick={handleContactClick}
+          >
+            <a href="mailto:devi.nufriana@gmail.com">
+              <Mail className="w-4 h-4" aria-hidden="true" />
+              Hubungi Saya
+            </a>
+          </Button>
+        </div>
       </section>
 
-      {/* Why Simulasi KPR? */}
-      <section className="max-w-4xl mx-auto space-y-6 pt-8">
+      {/* Why Simulasi Kredit? */}
+      <section className="space-y-6 pt-4">
         <div className="space-y-1.5">
           <h2 className="text-2xl sm:text-3xl font-bold">Mengapa saya membangun ini</h2>
           <p className="text-muted-foreground">
-            Cerita di balik pengembangan alat bantu KPR modern ini.
+            Cerita di balik pengembangan alat bantu simulasi kredit ini.
           </p>
         </div>
-        <div className="border rounded-md bg-card grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
+        <div className="border rounded-lg bg-card grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
           <div className="p-6 space-y-3">
             <div className="w-9 h-9 rounded-md bg-primary/15 flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5 text-primary" aria-hidden="true" />
             </div>
             <h3 className="font-bold text-lg">Akurasi &amp; Transparansi</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Banyak kalkulator KPR di luar sana yang tidak transparan mengenai biaya bunga
-              floating. Simulasi KPR memberikan rincian lengkap hingga akhir masa tenor.
+              Banyak kalkulator kredit tidak menjelaskan perbedaan bunga flat, efektif, atau
+              floating. Simulasi Kredit memberikan rincian angsuran lengkap hingga lunas.
             </p>
           </div>
           <div className="p-6 space-y-3">

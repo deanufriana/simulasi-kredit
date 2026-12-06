@@ -19,7 +19,7 @@ export default defineConfig({
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
     options: { typeAware: true, typeCheck: true },
   },
-  base: process.env.VITE_BASE_PATH ?? "/simulasi-kpr/",
+  base: process.env.VITE_BASE_PATH ?? "/simulasi-kredit/",
   plugins: lazyPlugins(() => [react(), tailwindcss()]),
   define: {
     APP_VERSION: JSON.stringify(pkg.version),
