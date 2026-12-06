@@ -44,7 +44,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
   if (data.length === 0) return null;
 
   return (
-    <Card className="border shadow-sm bg-card">
+    <Card className="border bg-card">
       <CardHeader className="pb-3 flex flex-row items-center justify-between gap-4 flex-wrap">
         <div>
           <CardTitle className="text-base font-bold">Porsi Pokok vs. Bunga per Tahun</CardTitle>
@@ -81,7 +81,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
             {/* Bars + horizontal reference lines */}
             <div
               className="relative flex-1 h-44 flex items-end gap-1 sm:gap-1.5 pt-2 pb-0 border-b border-border"
-              role="img"
+              role="group"
               aria-label={`Grafik komposisi pembayaran pokok dan bunga selama ${data.length} tahun`}
             >
               <div
@@ -108,6 +108,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
                     onMouseEnter={() => setHoveredYear(item.year)}
                     onFocus={() => setHoveredYear(item.year)}
                     onMouseLeave={() => setHoveredYear(null)}
+                    onBlur={() => setHoveredYear(null)}
                     className={`relative flex-1 h-full flex flex-col justify-end items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t transition-opacity ${
                       hoveredYear !== null && !isActive ? "opacity-45" : "opacity-100"
                     }`}
@@ -122,7 +123,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
                       </span>
                     )}
                     <div
-                      className={`w-full max-w-[26px] flex flex-col-reverse rounded-t-sm overflow-hidden transition-all duration-300 ${
+                      className={`w-full max-w-[26px] flex flex-col-reverse rounded-t-[2px] overflow-hidden transition-all duration-300 ${
                         isFloatingStart ? "ring-1 ring-amber-500/50" : ""
                       }`}
                       style={{ height: `${totalHeightPct}%` }}
@@ -149,7 +150,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
           </div>
 
           {activeItem && (
-            <figcaption className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-lg bg-muted/50 text-xs tabular-nums">
+            <figcaption className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-md bg-muted/40 border text-xs tabular-nums">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground">Periode</p>
                 <p className="font-semibold text-foreground mt-0.5">

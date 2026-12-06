@@ -1,15 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
 import { Calculator, Sun, Moon, Menu, X } from "lucide-react";
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { useTheme } from "@/lib/theme";
 
 export function Navbar() {
   const { resolvedTheme, setTheme } = useTheme();
   const location = useLocation();
-  const shouldReduceMotion = useReducedMotion();
   const [mounted, setMounted] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -19,11 +17,12 @@ export function Navbar() {
 
   const handleToggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
     const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const doc = document as Document & {
       startViewTransition?: (cb: () => void) => { ready: Promise<void> };
     };
 
-    if (!doc.startViewTransition || shouldReduceMotion) {
+    if (!doc.startViewTransition || prefersReducedMotion) {
       document.documentElement.classList.add("theme-transitioning");
       setTheme(nextTheme);
       window.setTimeout(() => {
@@ -68,10 +67,10 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background">
       <nav aria-label="Utama" className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center gap-2" onClick={() => setIsMenuOpen(false)}>
-          <div className="bg-primary/10 p-2 rounded-lg">
+          <div className="bg-primary/10 p-2 rounded-md">
             <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold tracking-tight text-foreground">Simulasi KPR</span>
@@ -108,36 +107,24 @@ export function Navbar() {
                 variant="ghost"
                 size="icon"
                 onClick={handleToggleTheme}
-                className="rounded-full relative overflow-hidden"
+                className="rounded-md relative overflow-hidden"
                 aria-label="Toggle theme"
               >
-                <AnimatePresence mode="wait" initial={false}>
-                  {resolvedTheme === "dark" ? (
-                    <motion.span
-                      key="sun"
-                      initial={shouldReduceMotion ? false : { rotate: -90, scale: 0.6, opacity: 0 }}
-                      animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                      exit={shouldReduceMotion ? undefined : { rotate: 90, scale: 0.6, opacity: 0 }}
-                      transition={{ duration: 0.22, ease: "easeOut" }}
-                      className="inline-flex items-center justify-center"
-                    >
-                      <Sun className="h-5 w-5 text-amber-400" aria-hidden="true" />
-                    </motion.span>
-                  ) : (
-                    <motion.span
-                      key="moon"
-                      initial={shouldReduceMotion ? false : { rotate: 90, scale: 0.6, opacity: 0 }}
-                      animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                      exit={
-                        shouldReduceMotion ? undefined : { rotate: -90, scale: 0.6, opacity: 0 }
-                      }
-                      transition={{ duration: 0.22, ease: "easeOut" }}
-                      className="inline-flex items-center justify-center"
-                    >
-                      <Moon className="h-5 w-5 text-slate-700" aria-hidden="true" />
-                    </motion.span>
-                  )}
-                </AnimatePresence>
+                {resolvedTheme === "dark" ? (
+                  <span
+                    key="sun"
+                    className="inline-flex items-center justify-center animate-in spin-in-45 fade-in duration-200"
+                  >
+                    <Sun className="h-5 w-5 text-amber-400" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <span
+                    key="moon"
+                    className="inline-flex items-center justify-center animate-in spin-in-45 fade-in duration-200"
+                  >
+                    <Moon className="h-5 w-5 text-slate-700" aria-hidden="true" />
+                  </span>
+                )}
               </Button>
             )}
 
@@ -145,7 +132,7 @@ export function Navbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden rounded-full"
+              className="md:hidden rounded-md"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               aria-label="Toggle menu"
               aria-expanded={isMenuOpen}
@@ -161,44 +148,30 @@ export function Navbar() {
       </nav>
 
       {/* Mobile Navigation */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="md:hidden border-t bg-background/95 backdrop-blur-lg overflow-hidden"
-          >
-            <div className="container py-6 flex flex-col gap-2">
-              {navLinks.map((link, index) => {
-                const isActive = location.pathname === link.href;
-                return (
-                  <motion.div
-                    key={link.name}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                  >
-                    <Link
-                      to={link.href}
-                      aria-current={isActive ? "page" : undefined}
-                      onClick={() => setIsMenuOpen(false)}
-                      className={`text-lg font-semibold py-2.5 transition-colors hover:text-primary block border-l-4 pl-4 rounded-r-lg ${
-                        isActive
-                          ? "border-primary text-primary bg-primary/5"
-                          : "border-transparent hover:border-primary"
-                      }`}
-                    >
-                      {link.name}
-                    </Link>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isMenuOpen && (
+        <div className="md:hidden border-t bg-background animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="container py-6 flex flex-col gap-2">
+            {navLinks.map((link) => {
+              const isActive = location.pathname === link.href;
+              return (
+                <Link
+                  key={link.name}
+                  to={link.href}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setIsMenuOpen(false)}
+                  className={`text-lg font-semibold py-2.5 transition-colors hover:text-primary block border-l-4 pl-4 rounded-r-sm ${
+                    isActive
+                      ? "border-primary text-primary bg-primary/5"
+                      : "border-transparent hover:border-primary"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

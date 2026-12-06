@@ -1,19 +1,12 @@
 import { Loader2 } from "lucide-react";
-import { motion } from "framer-motion";
 
-export function Loader () {
+export function Loader() {
   return (
     <div className="w-full flex-1 min-h-[400px] flex items-center justify-center">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="flex flex-col items-center gap-4"
-      >
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground animate-pulse">
-          Memuat...
-        </p>
-      </motion.div>
+      <div className="flex flex-col items-center gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+        <p className="text-sm font-medium text-muted-foreground">Memuat...</p>
+      </div>
     </div>
   );
 }

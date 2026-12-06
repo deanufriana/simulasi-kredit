@@ -29,11 +29,13 @@ A professional, high-performance Mortgage Calculator (Simulasi KPR) built with R
 ### Installation
 
 1. Clone the repository:
+
    ```bash
    git clone https://github.com/deanufriana/simulasi-kpr.git
    ```
 
 2. Navigate to the project directory:
+
    ```bash
    cd simulasi-kpr
    ```
@@ -46,17 +48,21 @@ A professional, high-performance Mortgage Calculator (Simulasi KPR) built with R
 ### Development
 
 Run the development server:
+
 ```bash
 npm run dev
 ```
+
 Open [http://localhost:5173](http://localhost:5173) in your browser to see the application.
 
 ### Build
 
 To build the project for production:
+
 ```bash
 npm run build
 ```
+
 The output will be in the `dist` folder.
 
 ## 🛠️ Built With

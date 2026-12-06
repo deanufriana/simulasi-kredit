@@ -17,8 +17,8 @@ export default function Panduan() {
 
         {/* Fixed vs Floating & Hybrid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="border shadow-sm bg-card p-6 space-y-4">
-            <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+          <Card className="border bg-card p-6 space-y-4">
+            <div className="h-9 w-9 rounded-md bg-primary/10 flex items-center justify-center">
               <TrendingUp className="h-5 w-5 text-primary" aria-hidden="true" />
             </div>
             <h2 className="text-xl font-bold">Fixed vs. Floating Rate</h2>
@@ -36,8 +36,8 @@ export default function Panduan() {
             </div>
           </Card>
 
-          <Card className="border shadow-sm bg-card p-6 space-y-4">
-            <div className="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
+          <Card className="border bg-card p-6 space-y-4">
+            <div className="h-9 w-9 rounded-md bg-amber-500/10 flex items-center justify-center">
               <Lightbulb
                 className="h-5 w-5 text-amber-600 dark:text-amber-400"
                 aria-hidden="true"
@@ -65,37 +65,37 @@ export default function Panduan() {
                 { title: "2. Persetujuan", desc: "Bank menyetujui plafon & suku bunga (SP3K)." },
                 { title: "3. Akad Kredit", desc: "Penandatanganan resmi & serah terima hunian." },
               ].map((step) => (
-                <Card key={step.title} className="p-5 border shadow-sm bg-card space-y-2">
+                <Card key={step.title} className="p-5 border bg-card space-y-2">
                   <h3 className="font-bold text-sm">{step.title}</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">{step.desc}</p>
                 </Card>
               ))}
             </div>
 
-            <Card className="border shadow-sm bg-muted/40 p-7 sm:p-8">
+            <Card className="border bg-muted/30 p-6 sm:p-7">
               <div className="space-y-4">
                 <h2 className="text-xl font-bold text-foreground">Tips Cerdas Mengambil KPR</h2>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-muted-foreground leading-relaxed">
                   <li className="flex gap-3">
-                    <span className="mt-0.5 h-5 w-5 rounded-full bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
+                    <span className="mt-0.5 h-5 w-5 rounded-sm bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
                       1
                     </span>
                     Uji cicilan dengan bunga floating 12–14% untuk melihat batas aman Anda.
                   </li>
                   <li className="flex gap-3">
-                    <span className="mt-0.5 h-5 w-5 rounded-full bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
+                    <span className="mt-0.5 h-5 w-5 rounded-sm bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
                       2
                     </span>
                     Jaga total cicilan maksimal 30–35% dari penghasilan bersih bulanan.
                   </li>
                   <li className="flex gap-3">
-                    <span className="mt-0.5 h-5 w-5 rounded-full bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
+                    <span className="mt-0.5 h-5 w-5 rounded-sm bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
                       3
                     </span>
                     Siapkan dana darurat minimal 6× cicilan sebelum akad kredit.
                   </li>
                   <li className="flex gap-3">
-                    <span className="mt-0.5 h-5 w-5 rounded-full bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
+                    <span className="mt-0.5 h-5 w-5 rounded-sm bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
                       4
                     </span>
                     Evaluasi bunga floating berkala dan pertimbangkan take over jika perlu.
@@ -105,7 +105,7 @@ export default function Panduan() {
             </Card>
           </div>
 
-          <Card className="border shadow-sm bg-card p-6 space-y-6">
+          <Card className="border bg-card p-6 space-y-6">
             <h2 className="text-lg font-bold flex items-center gap-2.5">
               <ClipboardCheck className="h-5 w-5 text-primary" aria-hidden="true" />
               Persyaratan Umum

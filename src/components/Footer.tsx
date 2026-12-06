@@ -72,7 +72,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t bg-card/60 py-10 mt-20">
+    <footer className="border-t bg-background py-10 mt-20">
       <div className="container px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
           {/* Brand & Summary */}
@@ -93,7 +93,7 @@ export function Footer() {
                   href={social.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground transition-colors p-2 hover:bg-muted rounded-full"
+                  className="text-muted-foreground hover:text-foreground transition-colors p-2 hover:bg-muted rounded-md"
                   onClick={() => handleLinkClick(social.url, social.name)}
                   aria-label={social.name}
                 >

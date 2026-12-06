@@ -1,6 +1,6 @@
 import { defineConfig, lazyPlugins } from "vite-plus";
 import react from "@vitejs/plugin-react";
-import Pages from "vite-plugin-pages";
+import tailwindcss from "@tailwindcss/vite";
 
 import path from "path";
 
@@ -19,8 +19,8 @@ export default defineConfig({
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
     options: { typeAware: true, typeCheck: true },
   },
-  base: "/simulasi-kpr/",
-  plugins: lazyPlugins(() => [react(), Pages()]),
+  base: process.env.VITE_BASE_PATH ?? "/simulasi-kpr/",
+  plugins: lazyPlugins(() => [react(), tailwindcss()]),
   define: {
     APP_VERSION: JSON.stringify(pkg.version),
   },

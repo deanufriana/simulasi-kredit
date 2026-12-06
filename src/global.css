@@ -1,11 +1,43 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+  max-width: 1400px;
+}
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: 40 14% 98%;
     --foreground: 160 15% 10%;
     --card: 0 0% 100%;
@@ -25,35 +57,36 @@
     --border: 30 8% 89%;
     --input: 30 8% 89%;
     --ring: 161 94% 30%;
-    --radius: 0.625rem;
+    --radius: 0.25rem;
   }
 
   .dark {
-    --background: 156 20% 4%;
-    --foreground: 150 15% 96%;
-    --card: 156 16% 7%;
-    --card-foreground: 150 15% 96%;
-    --popover: 156 16% 7%;
-    --popover-foreground: 150 15% 96%;
-    --primary: 158 64% 52%;
-    --primary-foreground: 158 40% 6%;
-    --secondary: 156 14% 12%;
-    --secondary-foreground: 150 15% 96%;
-    --muted: 156 14% 12%;
-    --muted-foreground: 156 10% 62%;
-    --accent: 158 30% 14%;
-    --accent-foreground: 158 64% 68%;
-    --destructive: 0 62.8% 30.6%;
+    color-scheme: dark;
+    --background: 220 10% 8%;
+    --foreground: 210 15% 93%;
+    --card: 220 9% 11.5%;
+    --card-foreground: 210 15% 93%;
+    --popover: 220 9% 11.5%;
+    --popover-foreground: 210 15% 93%;
+    --primary: 160 52% 48%;
+    --primary-foreground: 160 40% 6%;
+    --secondary: 220 8% 16%;
+    --secondary-foreground: 210 15% 93%;
+    --muted: 220 8% 16%;
+    --muted-foreground: 215 10% 64%;
+    --accent: 160 22% 16%;
+    --accent-foreground: 160 52% 68%;
+    --destructive: 0 62.8% 45%;
     --destructive-foreground: 0 0% 98%;
-    --border: 156 14% 15%;
-    --input: 156 14% 15%;
-    --ring: 158 64% 52%;
+    --border: 220 8% 21%;
+    --input: 220 8% 21%;
+    --ring: 160 52% 48%;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    border-color: hsl(var(--border));
   }
   body {
     @apply bg-background text-foreground antialiased;
