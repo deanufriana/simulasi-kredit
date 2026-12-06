@@ -1,4 +1,3 @@
-import { Calculator, ExternalLink } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
 const Github = (props: React.SVGProps<SVGSVGElement>) => (
@@ -41,19 +40,6 @@ const Linkedin = (props: React.SVGProps<SVGSVGElement>) => (
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
-  const otherApps = [
-    {
-      name: "Résumé Lab",
-      url: "https://deanufriana.github.io/resume-lab/",
-      description: "Platform pembuat CV profesional dengan optimasi ATS.",
-    },
-    {
-      name: "Sistem Skripsi",
-      url: "https://github.com/deanufriana/sistem_skripsi",
-      description: "Sistem manajemen skripsi online terpadu.",
-    },
-  ];
-
   const socialLinks = [
     {
       name: "GitHub",
@@ -67,105 +53,42 @@ export function Footer() {
     },
   ];
 
-  const handleLinkClick = (url: string, name: string) => {
+  const handleLinkClick = (name: string) => {
     trackEvent("Footer Link", "Click", name);
   };
 
   return (
-    <footer className="border-t bg-background py-6 mt-10">
-      <div className="container">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          {/* Brand & Summary */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-md bg-primary flex items-center justify-center">
-                <Calculator className="w-4 h-4 text-primary-foreground" aria-hidden="true" />
-              </div>
-              <span className="font-bold text-lg tracking-tight">Simulasi Kredit</span>
-            </div>
-            <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
-              Alat bantu perencanaan kredit untuk KPR, kendaraan, KTA, dan pinjaman usaha secara
-              transparan.
-            </p>
-            <div className="flex items-center gap-2 pt-1">
-              {socialLinks.map((social) => (
-                <a
-                  key={social.name}
-                  href={social.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-foreground transition-colors p-2 hover:bg-muted rounded-md"
-                  onClick={() => handleLinkClick(social.url, social.name)}
-                  aria-label={social.name}
-                >
-                  <social.icon className="w-4 h-4" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Other Apps */}
-          <div className="space-y-3">
-            <h3 className="font-semibold text-sm text-foreground">Aplikasi Lainnya</h3>
-            <ul className="space-y-3">
-              {otherApps.map((app) => (
-                <li key={app.name}>
-                  <a
-                    href={app.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex flex-col gap-0.5"
-                    onClick={() => handleLinkClick(app.url, app.name)}
-                  >
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors group-hover:text-primary">
-                      {app.name}
-                      <ExternalLink
-                        className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <span className="text-xs text-muted-foreground truncate max-w-[260px]">
-                      {app.description}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div className="space-y-3">
-            <h3 className="font-semibold text-sm text-foreground">Kontak</h3>
-            <p className="text-xs text-muted-foreground leading-relaxed max-w-xs">
-              Punya masukan atau butuh solusi kustom?
-            </p>
-            <a
-              href="mailto:devi.nufriana@gmail.com"
-              className="text-sm font-semibold text-primary hover:underline inline-block"
-            >
-              devi.nufriana@gmail.com
-            </a>
-          </div>
+    <footer className="border-t bg-background py-4 mt-8">
+      <div className="container flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5">
+          <span>&copy; {currentYear} Simulasi Kredit</span>
+          <span aria-hidden="true">&middot;</span>
+          <a
+            href="https://github.com/deanufriana"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
+          >
+            deanufriana
+          </a>
         </div>
 
-        {/* Copyright Area */}
-        <div className="pt-4 border-t border-border/60 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <span>&copy; {currentYear} Simulasi Kredit. Dibuat oleh</span>
+        <div className="flex items-center gap-2">
+          {socialLinks.map((social) => (
             <a
-              href="https://github.com/deanufriana"
+              key={social.name}
+              href={social.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
+              className="text-muted-foreground hover:text-foreground transition-colors p-1.5 hover:bg-muted rounded-md"
+              onClick={() => handleLinkClick(social.name)}
+              aria-label={social.name}
             >
-              deanufriana
+              <social.icon className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
-          </div>
-          <div className="flex gap-4 items-center">
-            <span>v{APP_VERSION}</span>
-            <span aria-hidden="true">&middot;</span>
-            <span>Jakarta, Indonesia</span>
-          </div>
+          ))}
+          <span aria-hidden="true">&middot;</span>
+          <span>v{APP_VERSION}</span>
         </div>
       </div>
     </footer>

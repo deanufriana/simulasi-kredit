@@ -14,6 +14,13 @@ const JangkauanPage = lazy(() => import("./pages/jangkauan"));
 const PanduanPage = lazy(() => import("./pages/panduan"));
 const TentangPage = lazy(() => import("./pages/tentang"));
 
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "Simulasi Kredit - Kalkulator KPR, Kendaraan & Pinjaman",
+  "/jangkauan": "Cek Jangkauan - Simulasi Kredit",
+  "/panduan": "Panduan Kredit - Simulasi Kredit",
+  "/tentang": "Tentang - Simulasi Kredit",
+};
+
 const App = () => {
   const location = useLocation();
 
@@ -22,6 +29,7 @@ const App = () => {
   }, []);
 
   useEffect(() => {
+    document.title = ROUTE_TITLES[location.pathname] ?? ROUTE_TITLES["/"];
     trackPageView(location.pathname + location.search);
   }, [location]);
 

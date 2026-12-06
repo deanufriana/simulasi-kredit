@@ -1,5 +1,7 @@
+import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import {
+  ArrowRight,
   TrendingUp,
   Lightbulb,
   ClipboardCheck,
@@ -11,11 +13,11 @@ import {
 export default function Panduan() {
   return (
     <section className="container py-5 sm:py-6 space-y-6">
-      <div className="space-y-2 max-w-2xl">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+      <div className="space-y-1 max-w-2xl">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Memahami Perhitungan Kredit
         </h1>
-        <p className="text-muted-foreground text-base leading-relaxed">
+        <p className="text-sm text-muted-foreground leading-relaxed">
           Ringkasan praktis mengenai perbedaan bunga Flat, Efektif, dan Anuitas, serta tips sebelum
           mengambil KPR, kredit kendaraan, atau pinjaman usaha.
         </p>
@@ -23,46 +25,73 @@ export default function Panduan() {
 
       {/* Flat vs Efektif vs Anuitas */}
       <div className="space-y-4">
-        <h2 className="text-xl font-bold flex items-center gap-2">
+        <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
           <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
           Metode Perhitungan Bunga: Flat vs. Efektif vs. Anuitas
         </h2>
         <div className="border rounded-lg bg-card grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
-          <div className="p-6 space-y-2">
-            <h3 className="text-base font-bold text-foreground">Bunga Flat</h3>
-            <p className="text-xs font-medium text-primary">Umum untuk: Mobil/Motor (KKB), KTA</p>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Bunga dihitung dari <strong>plafon awal</strong> sepanjang tenor, sehingga cicilan
-              tetap sama setiap bulan. Hati-hati: 6% flat setara sekitar 11% bunga efektif.
-            </p>
+          <div className="p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <h3 className="text-base font-bold text-foreground">Bunga Flat</h3>
+              <p className="text-xs font-medium text-primary">Umum untuk: Mobil/Motor (KKB), KTA</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Bunga dihitung dari <strong>plafon awal</strong> sepanjang tenor, sehingga cicilan
+                tetap sama setiap bulan. Hati-hati: 6% flat setara sekitar 11% bunga efektif.
+              </p>
+            </div>
+            <Link
+              to="/?type=kendaraan&method=flat"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4 self-start"
+            >
+              Coba di Kalkulator
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
-          <div className="p-6 space-y-2">
-            <h3 className="text-base font-bold text-foreground">Bunga Efektif (Menurun)</h3>
-            <p className="text-xs font-medium text-primary">Umum untuk: KUR, Modal Kerja</p>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Porsi pokok tetap sama setiap bulan, tetapi bunga dihitung dari{" "}
-              <strong>sisa pinjaman</strong>. Total cicilan perlahan mengecil hingga lunas.
-            </p>
+          <div className="p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <h3 className="text-base font-bold text-foreground">Bunga Efektif (Menurun)</h3>
+              <p className="text-xs font-medium text-primary">Umum untuk: KUR, Modal Kerja</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Porsi pokok tetap sama setiap bulan, tetapi bunga dihitung dari{" "}
+                <strong>sisa pinjaman</strong>. Total cicilan perlahan mengecil hingga lunas.
+              </p>
+            </div>
+            <Link
+              to="/?type=kur&method=effective&per=month"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4 self-start"
+            >
+              Coba di Kalkulator
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
-          <div className="p-6 space-y-2">
-            <h3 className="text-base font-bold text-foreground">Bunga Anuitas</h3>
-            <p className="text-xs font-medium text-primary">Umum untuk: KPR, Multiguna</p>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Total cicilan bulanan dibuat tetap selama masa bunga yang sama. Di tahun-tahun awal
-              porsi bunga lebih besar, lalu perlahan bergeser ke pokok.
-            </p>
+          <div className="p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <h3 className="text-base font-bold text-foreground">Bunga Anuitas</h3>
+              <p className="text-xs font-medium text-primary">Umum untuk: KPR, Multiguna</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Total cicilan bulanan dibuat tetap selama masa bunga yang sama. Di tahun-tahun awal
+                porsi bunga lebih besar, lalu perlahan bergeser ke pokok.
+              </p>
+            </div>
+            <Link
+              to="/?type=kpr&method=annuity"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4 self-start"
+            >
+              Coba di Kalkulator
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </div>
 
       {/* Fixed vs Floating & Hybrid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="border bg-card p-6 space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="border bg-card p-4 sm:p-5 space-y-3">
           <div className="h-9 w-9 rounded-md bg-primary/10 flex items-center justify-center">
             <TrendingUp className="h-5 w-5 text-primary" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold">KPR: Fixed vs. Floating Rate</h2>
-          <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <h2 className="text-lg font-bold tracking-tight">KPR: Fixed vs. Floating Rate</h2>
+          <div className="space-y-2.5 text-sm leading-relaxed text-muted-foreground">
             <p>
               <strong className="text-foreground">Fixed Rate (Bunga Tetap)</strong> dipatok pada
               angka promo di tahun-tahun awal (misalnya 3–5 tahun). Cicilan Anda stabil selama
@@ -76,11 +105,11 @@ export default function Panduan() {
           </div>
         </Card>
 
-        <Card className="border bg-card p-6 space-y-4">
+        <Card className="border bg-card p-4 sm:p-5 space-y-3">
           <div className="h-9 w-9 rounded-md bg-amber-500/10 flex items-center justify-center">
             <Lightbulb className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold">Antisipasi &ldquo;KPR Shock&rdquo;</h2>
+          <h2 className="text-lg font-bold tracking-tight">Antisipasi &ldquo;KPR Shock&rdquo;</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Hampir semua KPR konvensional menggunakan skema hybrid (Fixed lalu Floating). Selalu uji
             simulasi dengan bunga floating tinggi (11–13%) agar Anda siap ketika masa promo
@@ -90,10 +119,10 @@ export default function Panduan() {
       </div>
 
       {/* Alur & Persyaratan */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-6">
-          <h2 className="text-2xl font-bold flex items-center gap-2.5">
-            <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        <div className="lg:col-span-2 space-y-4">
+          <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
             Alur Singkat Pengajuan Kredit
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -102,16 +131,18 @@ export default function Panduan() {
               { title: "2. Persetujuan", desc: "Bank/leasing menyetujui plafon & suku bunga." },
               { title: "3. Akad Kredit", desc: "Penandatanganan resmi & pencairan dana." },
             ].map((step) => (
-              <Card key={step.title} className="p-5 border bg-card space-y-2">
+              <Card key={step.title} className="p-4 sm:p-5 border bg-card space-y-1.5">
                 <h3 className="font-bold text-sm">{step.title}</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">{step.desc}</p>
               </Card>
             ))}
           </div>
 
-          <Card className="border bg-muted/30 p-6 sm:p-7">
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-foreground">Tips Cerdas Mengambil Kredit</h2>
+          <Card className="border bg-muted/30 p-4 sm:p-5">
+            <div className="space-y-3">
+              <h2 className="text-lg font-bold tracking-tight text-foreground">
+                Tips Cerdas Mengambil Kredit
+              </h2>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-muted-foreground leading-relaxed">
                 <li className="flex gap-3">
                   <span className="mt-0.5 h-5 w-5 rounded-sm bg-primary/15 text-primary flex items-center justify-center flex-shrink-0 text-xs font-bold">
@@ -142,8 +173,8 @@ export default function Panduan() {
           </Card>
         </div>
 
-        <Card className="border bg-card p-6 space-y-6">
-          <h2 className="text-lg font-bold flex items-center gap-2.5">
+        <Card className="border bg-card p-4 sm:p-5 space-y-4">
+          <h2 className="text-lg font-bold tracking-tight flex items-center gap-2">
             <ClipboardCheck className="h-5 w-5 text-primary" aria-hidden="true" />
             Persyaratan Umum
           </h2>

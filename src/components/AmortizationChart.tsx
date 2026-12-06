@@ -13,6 +13,8 @@ export interface YearlyBreakdown {
 interface AmortizationChartProps {
   data: YearlyBreakdown[];
   formatter: Intl.NumberFormat;
+  onSelectYear?: (year: number) => void;
+  embedded?: boolean;
 }
 
 function formatCompactIdr(value: number): string {
@@ -21,12 +23,24 @@ function formatCompactIdr(value: number): string {
   return `${Math.round(value / 1_000)}Rb`;
 }
 
-export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
+export function AmortizationChart({
+  data,
+  formatter,
+  onSelectYear,
+  embedded = false,
+}: AmortizationChartProps) {
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
+  const [pinnedYear, setPinnedYear] = useState<number | null>(null);
 
   const maxAnnualPayment = useMemo(() => {
     if (data.length === 0) return 1;
     return Math.max(...data.map((d) => d.totalPokok + d.totalBunga), 1);
+  }, [data]);
+
+  const maxBalance = useMemo(() => {
+    if (data.length === 0) return 1;
+    const initialBalance = data[0].endingSaldo + data[0].totalPokok;
+    return Math.max(initialBalance, ...data.map((d) => d.endingSaldo), 1);
   }, [data]);
 
   const floatingStartYear = useMemo(() => {
@@ -34,27 +48,61 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
     return firstFloatingIdx > 0 ? data[firstFloatingIdx].year : null;
   }, [data]);
 
+  const crossoverYear = useMemo(() => {
+    const found = data.find((d) => d.totalPokok > d.totalBunga);
+    return found ? found.year : null;
+  }, [data]);
+
+  const activeYear = hoveredYear ?? pinnedYear;
+
   const activeItem = useMemo(() => {
-    if (hoveredYear !== null) {
-      return data.find((d) => d.year === hoveredYear) || data[0];
+    if (activeYear !== null) {
+      return data.find((d) => d.year === activeYear) || data[0];
     }
     return data[0];
-  }, [data, hoveredYear]);
+  }, [data, activeYear]);
+
+  const balancePoints = useMemo(() => {
+    if (data.length === 0) return [];
+    const n = data.length;
+    return data.map((d, idx) => {
+      const x = ((idx + 0.5) / n) * 100;
+      const y = 100 - Math.min(100, Math.max(0, (d.endingSaldo / maxBalance) * 96));
+      return { year: d.year, x, y };
+    });
+  }, [data, maxBalance]);
+
+  const polylinePoints = useMemo(
+    () => balancePoints.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" "),
+    [balancePoints],
+  );
+
+  const activeBalancePoint = useMemo(() => {
+    if (!activeItem) return null;
+    return balancePoints.find((p) => p.year === activeItem.year) ?? null;
+  }, [balancePoints, activeItem]);
 
   if (data.length === 0) return null;
 
-  return (
-    <Card className="border bg-card">
+  const content = (
+    <>
       <CardHeader className="pb-3 flex flex-row items-center justify-between gap-4 flex-wrap">
-        <div>
-          <CardTitle className="text-base font-bold">Porsi Pokok vs. Bunga per Tahun</CardTitle>
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <CardTitle className="text-base font-bold">Porsi Pokok vs. Bunga per Tahun</CardTitle>
+            {crossoverYear && (
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
+                Pokok &gt; Bunga mulai Thn ke-{crossoverYear}
+              </span>
+            )}
+          </div>
           {floatingStartYear && (
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground">
               Perubahan pada tahun ke-{floatingStartYear} menandai dimulainya masa bunga floating.
             </p>
           )}
         </div>
-        <div className="flex items-center gap-4 text-xs font-medium">
+        <div className="flex items-center gap-4 text-xs font-medium flex-wrap">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-primary inline-block" aria-hidden="true" />
             Pokok
@@ -62,6 +110,13 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-amber-500 inline-block" aria-hidden="true" />
             Bunga
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="w-3.5 border-t-2 border-dashed border-foreground/70 inline-block"
+              aria-hidden="true"
+            />
+            Sisa Pinjaman
           </span>
         </div>
       </CardHeader>
@@ -78,7 +133,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
               <span>0</span>
             </div>
 
-            {/* Bars + horizontal reference lines */}
+            {/* Bars + horizontal reference lines + balance overlay */}
             <div
               className="relative flex-1 h-36 flex items-end gap-1 sm:gap-1.5 pt-2 pb-0 border-b border-border"
               role="group"
@@ -105,14 +160,16 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
                   <button
                     key={item.year}
                     type="button"
+                    onClick={() => setPinnedYear((prev) => (prev === item.year ? null : item.year))}
                     onMouseEnter={() => setHoveredYear(item.year)}
                     onFocus={() => setHoveredYear(item.year)}
                     onMouseLeave={() => setHoveredYear(null)}
                     onBlur={() => setHoveredYear(null)}
+                    aria-pressed={pinnedYear === item.year}
                     className={`relative flex-1 h-full flex flex-col justify-end items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-t transition-opacity ${
-                      hoveredYear !== null && !isActive ? "opacity-45" : "opacity-100"
+                      activeYear !== null && !isActive ? "opacity-45" : "opacity-100"
                     }`}
-                    aria-label={`Tahun ${item.year}: Pokok ${formatter.format(item.totalPokok)}, Bunga ${formatter.format(item.totalBunga)}`}
+                    aria-label={`Tahun ${item.year}: Pokok ${formatter.format(item.totalPokok)}, Bunga ${formatter.format(item.totalBunga)}, Sisa Pinjaman ${formatter.format(item.endingSaldo)}`}
                   >
                     {isFloatingStart && (
                       <span
@@ -125,7 +182,7 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
                     <div
                       className={`w-full max-w-[26px] flex flex-col-reverse rounded-t-[2px] overflow-hidden transition-all duration-300 ${
                         isFloatingStart ? "ring-1 ring-amber-500/50" : ""
-                      }`}
+                      } ${pinnedYear === item.year ? "ring-2 ring-primary" : ""}`}
                       style={{ height: `${totalHeightPct}%` }}
                     >
                       <div
@@ -140,6 +197,36 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
                   </button>
                 );
               })}
+
+              {/* Remaining Balance SVG Overlay */}
+              {balancePoints.length > 1 && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+                  aria-hidden="true"
+                >
+                  <polyline
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeDasharray="3 2"
+                    vectorEffect="non-scaling-stroke"
+                    className="text-foreground/60"
+                    points={polylinePoints}
+                  />
+                  {activeBalancePoint && (
+                    <circle
+                      cx={activeBalancePoint.x}
+                      cy={activeBalancePoint.y}
+                      r="3"
+                      vectorEffect="non-scaling-stroke"
+                      className="fill-background stroke-foreground"
+                      strokeWidth="2"
+                    />
+                  )}
+                </svg>
+              )}
             </div>
           </div>
 
@@ -152,7 +239,14 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
           {activeItem && (
             <figcaption className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-2.5 rounded-md bg-muted/40 border text-xs tabular-nums">
               <div>
-                <p className="text-[11px] font-medium text-muted-foreground">Periode</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-[11px] font-medium text-muted-foreground">Periode</p>
+                  {pinnedYear === activeItem.year && (
+                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-primary/15 text-primary">
+                      Terkunci
+                    </span>
+                  )}
+                </div>
                 <p className="font-semibold text-foreground mt-0.5">
                   Tahun ke-{activeItem.year} (
                   {activeItem.phase === "mixed"
@@ -175,16 +269,31 @@ export function AmortizationChart({ data, formatter }: AmortizationChartProps) {
                   {formatter.format(activeItem.totalBunga)}
                 </p>
               </div>
-              <div>
-                <p className="text-[11px] font-medium text-muted-foreground">Sisa Pinjaman</p>
-                <p className="font-semibold text-foreground mt-0.5">
-                  {formatter.format(activeItem.endingSaldo)}
-                </p>
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-medium text-muted-foreground">Sisa Pinjaman</p>
+                  <p className="font-semibold text-foreground mt-0.5">
+                    {formatter.format(activeItem.endingSaldo)}
+                  </p>
+                </div>
+                {onSelectYear && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectYear(activeItem.year)}
+                    className="text-[11px] font-semibold text-primary hover:underline underline-offset-2 shrink-0"
+                  >
+                    Lihat di tabel
+                  </button>
+                )}
               </div>
             </figcaption>
           )}
         </figure>
       </CardContent>
-    </Card>
+    </>
   );
+
+  if (embedded) return <div>{content}</div>;
+
+  return <Card className="border bg-card">{content}</Card>;
 }

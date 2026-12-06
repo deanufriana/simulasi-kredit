@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { NumericFormat } from "react-number-format";
 import { yearToMonth } from "@/constant/formula";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RangeSlider } from "@/components/ui/range-slider";
 import {
   Table,
   TableBody,
@@ -15,15 +16,21 @@ import {
 } from "@/components/ui/table";
 import {
   Calendar,
-  FileSpreadsheet,
+  Car,
   Check,
+  ChevronDown,
+  ChevronRight,
+  FileSpreadsheet,
+  Home,
+  RotateCcw,
   Save,
   Share2,
-  RotateCcw,
-  TrendingUp,
+  Store,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AmortizationChart } from "@/components/AmortizationChart";
+import { ExtraPaymentSection } from "@/components/ExtraPaymentSection";
 import { ScenarioComparison } from "@/components/ScenarioComparison";
 import { exportKprExcel } from "@/lib/exportExcel";
 import {
@@ -46,6 +53,21 @@ import {
 import { idrFormatter } from "@/lib/utils";
 
 const LOAN_TYPE_LIST = Object.values(LOAN_TYPE_PRESETS);
+
+const LOAN_TYPE_ICONS: Record<LoanType, typeof Home> = {
+  kpr: Home,
+  kendaraan: Car,
+  kta: Wallet,
+  kur: Store,
+};
+
+function formatCompactRp(value: number): string {
+  if (value >= 1_000_000_000) {
+    const num = value / 1_000_000_000;
+    return `Rp ${Number.isInteger(num) ? num : num.toFixed(1)} M`;
+  }
+  return `Rp ${Math.round(value / 1_000_000)} Jt`;
+}
 
 const INTEREST_METHODS: { id: InterestMethod; label: string }[] = [
   { id: "annuity", label: "Anuitas" },
@@ -94,8 +116,11 @@ function Index() {
     Math.round((form.pinjaman.jumlah / 0.8) * 0.2),
   );
 
-  // Table view defaults to Yearly for cleaner scanning
-  const [tableView, setTableView] = useState<"yearly" | "monthly">("yearly");
+  // Analytics tab + expandable yearly rows
+  const [activeTab, setActiveTab] = useState<"chart" | "schedule" | "extra">("chart");
+  const [expandedYears, setExpandedYears] = useState<Set<number>>(() => new Set());
+  const [showDtiWidget, setShowDtiWidget] = useState(false);
+  const [monthlyIncome, setMonthlyIncome] = useState(15_000_000);
   const [copiedLink, setCopiedLink] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
 
@@ -335,22 +360,6 @@ function Index() {
     [tableAngsuran],
   );
 
-  const totalBungaYangFix = useMemo(
-    () =>
-      tableAngsuran
-        .filter((item) => item.atMonth <= fixMonthsCount)
-        .reduce((prev, curr) => prev + curr.angsuranBunga, 0),
-    [tableAngsuran, fixMonthsCount],
-  );
-
-  const totalBungaYangFloat = useMemo(
-    () =>
-      tableAngsuran
-        .filter((item) => item.atMonth > fixMonthsCount)
-        .reduce((prev, curr) => prev + curr.angsuranBunga, 0),
-    [tableAngsuran, fixMonthsCount],
-  );
-
   const totalBayar = form.pinjaman.jumlah + totalBungaYangDibayar;
 
   const firstInstallment = tableAngsuran[0]?.jumlahAngsuran || 0;
@@ -411,17 +420,84 @@ function Index() {
   };
 
   const tenorPresets = isMonthUnit ? TENOR_PRESETS_MONTHS : TENOR_PRESETS_YEARS;
-  const tenorMaxSlider = isMonthUnit ? 360 : 30;
-  const tenorMinSlider = isMonthUnit ? 3 : 1;
+
+  const upfrontFeeRate = loanType === "kpr" ? 0.06 : 0.03;
+  const estimatedUpfrontFees = Math.round(propertyPrice * upfrontFeeRate);
+  const totalUpfrontCash = dpNominal + estimatedUpfrontFees;
+
+  const dtiFixedPct = monthlyIncome > 0 ? (firstInstallment / monthlyIncome) * 100 : 0;
+  const dtiFloatingPct = monthlyIncome > 0 ? (floatingInstallment / monthlyIncome) * 100 : 0;
+
+  const toggleYearExpanded = (year: number) => {
+    setExpandedYears((prev) => {
+      const next = new Set(prev);
+      if (next.has(year)) {
+        next.delete(year);
+      } else {
+        next.add(year);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectYearFromChart = (year: number) => {
+    setActiveTab("schedule");
+    setExpandedYears((prev) => {
+      const next = new Set(prev);
+      next.add(year);
+      return next;
+    });
+    window.setTimeout(() => {
+      document.getElementById(`year-row-${year}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 50);
+  };
+
+  const getDtiStatus = (pct: number) => {
+    if (pct <= 30) {
+      return {
+        label: "Aman (≤30%)",
+        badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+        barClass: "bg-emerald-500",
+      };
+    }
+    if (pct <= 40) {
+      return {
+        label: "Hati-hati (30–40%)",
+        badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+        barClass: "bg-amber-500",
+      };
+    }
+    return {
+      label: "Berat (>40%)",
+      badgeClass: "bg-destructive/15 text-destructive",
+      barClass: "bg-destructive",
+    };
+  };
+
+  const dtiStatus = getDtiStatus(hasFloatingPhase ? dtiFloatingPct : dtiFixedPct);
+
+  const allYearsExpanded =
+    yearlyBreakdown.length > 0 && yearlyBreakdown.every((y) => expandedYears.has(y.year));
+
+  const toggleAllYears = () => {
+    if (allYearsExpanded) {
+      setExpandedYears(new Set());
+    } else {
+      setExpandedYears(new Set(yearlyBreakdown.map((y) => y.year)));
+    }
+  };
 
   return (
-    <div className="container py-5 sm:py-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
+    <div className="container py-4 sm:py-6 pb-20 lg:pb-6 space-y-5 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+        <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
             Simulasi Kredit &amp; Cicilan
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
+          <p className="hidden sm:block text-sm text-muted-foreground leading-relaxed">
             Hitung estimasi cicilan KPR, kendaraan, KTA, dan pinjaman usaha secara instan.
           </p>
         </div>
@@ -432,20 +508,24 @@ function Index() {
           role="group"
           aria-label="Jenis pinjaman"
         >
-          {LOAN_TYPE_LIST.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => handleSelectLoanType(preset.id)}
-              className={`min-h-9 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                loanType === preset.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-            >
-              {preset.label}
-            </button>
-          ))}
+          {LOAN_TYPE_LIST.map((preset) => {
+            const Icon = LOAN_TYPE_ICONS[preset.id];
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleSelectLoanType(preset.id)}
+                className={`min-h-9 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                  loanType === preset.id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -453,7 +533,7 @@ function Index() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 z-50 rounded-md border bg-card px-4 py-2.5 text-xs font-semibold text-foreground animate-in fade-in slide-in-from-bottom-2 duration-200"
+          className="fixed bottom-20 lg:bottom-4 right-4 z-50 rounded-md border bg-card px-4 py-2.5 text-xs font-semibold text-foreground shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-200"
         >
           {statusMessage}
         </div>
@@ -467,7 +547,7 @@ function Index() {
             <div className="flex items-center gap-3 flex-wrap">
               <h2 className="text-base font-bold">Parameter Pinjaman</h2>
               <div
-                className="inline-flex rounded-md bg-muted p-0.5 text-xs font-semibold"
+                className="inline-flex rounded-md bg-muted/70 p-0.5 text-[11px] font-medium"
                 role="group"
                 aria-label="Metode perhitungan bunga"
               >
@@ -476,9 +556,9 @@ function Index() {
                     key={m.id}
                     type="button"
                     onClick={() => handleMethodChange(m.id)}
-                    className={`min-h-8 px-2.5 py-1 rounded-sm transition-colors ${
+                    className={`min-h-7 px-2 py-0.5 rounded-sm transition-colors ${
                       method === m.id
-                        ? "bg-card text-foreground"
+                        ? "bg-card text-foreground font-semibold"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -526,7 +606,7 @@ function Index() {
                     customInput={Input}
                     className="h-10 text-sm font-semibold bg-background tabular-nums"
                     value={propertyPrice}
-                    prefix="Rp. "
+                    prefix="Rp "
                     allowNegative={false}
                     thousandSeparator="."
                     decimalSeparator=","
@@ -568,7 +648,7 @@ function Index() {
                     customInput={Input}
                     className="h-10 text-sm font-semibold bg-background tabular-nums"
                     value={dpType === "percent" ? dpPercent : dpNominal}
-                    prefix={dpType === "nominal" ? "Rp. " : undefined}
+                    prefix={dpType === "nominal" ? "Rp " : undefined}
                     suffix={dpType === "percent" ? " %" : undefined}
                     allowNegative={false}
                     thousandSeparator={dpType === "nominal" ? "." : undefined}
@@ -576,6 +656,22 @@ function Index() {
                     decimalScale={dpType === "percent" ? 1 : 0}
                     onValueChange={(values) => handleDpChange(values.value)}
                   />
+                </div>
+                <div className="sm:col-span-2 pt-2.5 border-t border-border/60 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                  <div className="text-muted-foreground">
+                    <span>DP: </span>
+                    <strong className="text-foreground">{idrFormatter.format(dpNominal)}</strong>
+                    <span className="mx-1.5">+</span>
+                    <span>
+                      Est. Biaya Akad &amp; Pajak (~{Math.round(upfrontFeeRate * 100)}%):{" "}
+                    </span>
+                    <strong className="text-foreground">
+                      {idrFormatter.format(estimatedUpfrontFees)}
+                    </strong>
+                  </div>
+                  <div className="font-semibold text-primary">
+                    Total Dana Awal: {idrFormatter.format(totalUpfrontCash)}
+                  </div>
                 </div>
               </div>
             )}
@@ -593,21 +689,21 @@ function Index() {
                   className="h-10 text-base font-semibold border border-input bg-background px-3.5 tabular-nums"
                   name="jumlah"
                   value={form.pinjaman.jumlah}
-                  prefix="Rp. "
+                  prefix="Rp "
                   allowNegative={false}
                   thousandSeparator="."
                   decimalSeparator=","
                   onValueChange={(values) => updateField("pinjaman", "jumlah", values.value)}
                 />
-                <input
-                  type="range"
+                <RangeSlider
                   min={5_000_000}
                   max={activePreset.maxLoan}
                   step={activePreset.loanStep}
-                  value={Math.min(activePreset.maxLoan, Math.max(5_000_000, form.pinjaman.jumlah))}
-                  onChange={(e) => updateField("pinjaman", "jumlah", e.target.value)}
-                  aria-label="Geser plafon pinjaman"
-                  className="w-full accent-primary cursor-pointer"
+                  value={form.pinjaman.jumlah}
+                  onChange={(val) => updateField("pinjaman", "jumlah", String(val))}
+                  ariaLabel="Geser plafon pinjaman"
+                  minLabel="Rp 5 Jt"
+                  maxLabel={formatCompactRp(activePreset.maxLoan)}
                 />
               </div>
 
@@ -661,17 +757,7 @@ function Index() {
                     onValueChange={(values) => updateField("pinjaman", "periode", values.value)}
                   />
                 </div>
-                <input
-                  type="range"
-                  min={tenorMinSlider}
-                  max={tenorMaxSlider}
-                  step={isMonthUnit ? 3 : 1}
-                  value={Math.min(tenorMaxSlider, Math.max(tenorMinSlider, form.pinjaman.periode))}
-                  onChange={(e) => applyTenorPreset(Number(e.target.value))}
-                  aria-label="Geser tenor pinjaman"
-                  className="w-full accent-primary cursor-pointer"
-                />
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {tenorPresets.map((val) => (
                     <button
                       key={val}
@@ -746,15 +832,15 @@ function Index() {
                         updateField("bungaFloating", "percentage", values.value)
                       }
                     />
-                    <input
-                      type="range"
+                    <RangeSlider
                       min={0}
                       max={20}
                       step={0.25}
-                      value={Math.min(20, Math.max(0, form.bungaFloating.percentage))}
-                      onChange={(e) => updateField("bungaFloating", "percentage", e.target.value)}
-                      aria-label="Geser bunga floating"
-                      className="w-full accent-primary cursor-pointer"
+                      value={form.bungaFloating.percentage}
+                      onChange={(val) => updateField("bungaFloating", "percentage", String(val))}
+                      ariaLabel="Geser bunga floating"
+                      minLabel="0%"
+                      maxLabel="20%"
                     />
                   </div>
                 </>
@@ -787,15 +873,15 @@ function Index() {
                       />
                     </div>
                     <div className="sm:col-span-8">
-                      <input
-                        type="range"
+                      <RangeSlider
                         min={0}
                         max={25}
                         step={0.25}
-                        value={Math.min(25, Math.max(0, form.bungaFix.percentage))}
-                        onChange={(e) => updateField("bungaFix", "percentage", e.target.value)}
-                        aria-label="Geser suku bunga tahunan"
-                        className="w-full accent-primary cursor-pointer"
+                        value={form.bungaFix.percentage}
+                        onChange={(val) => updateField("bungaFix", "percentage", String(val))}
+                        ariaLabel="Geser suku bunga tahunan"
+                        minLabel="0%"
+                        maxLabel="25%"
                       />
                     </div>
                   </div>
@@ -824,44 +910,86 @@ function Index() {
         </div>
 
         {/* Right Column: Flat Live Result Ledger */}
-        <div className="lg:col-span-5 p-4 sm:p-5 bg-muted/20 flex flex-col justify-between space-y-4">
+        <div
+          id="ringkasan-cicilan"
+          className="lg:col-span-5 p-4 sm:p-5 bg-muted/20 flex flex-col justify-between space-y-4 scroll-mt-16"
+        >
           <div className="space-y-3.5">
-            <div className="min-h-11 flex items-center pb-3 border-b">
+            <div className="min-h-11 flex items-center justify-between pb-3 border-b">
               <h2 className="text-sm font-semibold text-foreground">Ringkasan Cicilan</h2>
+              {method === "annuity" && (
+                <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                  {form.bungaFix.periode} {isMonthUnit ? "bln" : "thn"} fixed
+                  {hasFloatingPhase
+                    ? ` → ${form.bungaFloating.periode} ${isMonthUnit ? "bln" : "thn"} floating`
+                    : ""}
+                </span>
+              )}
             </div>
 
             {method === "annuity" ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2.5">
                 <div className="p-3.5 rounded-md bg-background border space-y-1">
-                  <p className="text-xs font-medium text-muted-foreground">Fixed / bulan</p>
-                  <p className="text-lg font-bold text-foreground tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {hasFloatingPhase ? "Cicilan Masa Fixed / bulan" : "Cicilan Tetap / bulan"}
+                    </p>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary tabular-nums">
+                      {form.bungaFix.percentage}%
+                    </span>
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-bold tracking-tight text-primary tabular-nums">
                     {idrFormatter.format(firstInstallment)}
                   </p>
                 </div>
-                <div className="p-3.5 rounded-md bg-background border space-y-1">
-                  <p className="text-xs font-medium text-muted-foreground">Floating / bulan</p>
-                  <p
-                    className={`text-lg font-bold tabular-nums ${
-                      hasFloatingPhase && installmentDelta > 0
-                        ? "text-amber-600 dark:text-amber-400"
-                        : "text-primary"
-                    }`}
-                  >
-                    {idrFormatter.format(floatingInstallment)}
-                  </p>
-                </div>
+
+                {hasFloatingPhase && (
+                  <div className="p-3 rounded-md bg-background border flex items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        Estimasi Floating / bulan
+                      </p>
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <p
+                          className={`text-lg font-bold tabular-nums ${
+                            installmentDelta > 0
+                              ? "text-amber-600 dark:text-amber-400"
+                              : "text-primary"
+                          }`}
+                        >
+                          {idrFormatter.format(floatingInstallment)}
+                        </p>
+                        {Math.abs(installmentDelta) >= 1 && (
+                          <span
+                            className={`text-[11px] font-semibold tabular-nums ${
+                              installmentDelta > 0
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-primary"
+                            }`}
+                          >
+                            ({installmentDelta > 0 ? "+" : ""}
+                            {installmentDeltaPct.toFixed(1)}%)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
+                      {form.bungaFloating.percentage}%
+                    </span>
+                  </div>
+                )}
               </div>
             ) : method === "effective" ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2.5">
                 <div className="p-3.5 rounded-md bg-background border space-y-1">
                   <p className="text-xs font-medium text-muted-foreground">Cicilan Bulan 1</p>
-                  <p className="text-lg font-bold text-foreground tabular-nums">
+                  <p className="text-2xl sm:text-3xl font-bold tracking-tight text-primary tabular-nums">
                     {idrFormatter.format(firstInstallment)}
                   </p>
                 </div>
-                <div className="p-3.5 rounded-md bg-background border space-y-1">
+                <div className="p-3 rounded-md bg-background border flex items-center justify-between">
                   <p className="text-xs font-medium text-muted-foreground">Bulan Terakhir</p>
-                  <p className="text-lg font-bold text-primary tabular-nums">
+                  <p className="text-base font-bold text-foreground tabular-nums">
                     {idrFormatter.format(lastInstallment)}
                   </p>
                 </div>
@@ -869,50 +997,24 @@ function Index() {
             ) : (
               <div className="p-4 rounded-md bg-background border space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">Cicilan Tetap / bulan</p>
-                <p className="text-2xl font-bold text-primary tabular-nums">
+                <p className="text-2xl sm:text-3xl font-bold tracking-tight text-primary tabular-nums">
                   {idrFormatter.format(firstInstallment)}
                 </p>
               </div>
             )}
 
-            {hasFloatingPhase && Math.abs(installmentDelta) >= 1 && (
-              <div
-                className={`flex items-center justify-between px-3.5 py-2 rounded-md text-xs font-semibold tabular-nums ${
-                  installmentDelta > 0
-                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
-                    : "bg-primary/10 text-primary border border-primary/20"
-                }`}
-              >
-                <span>Kenaikan saat floating</span>
-                <span>
-                  {installmentDelta > 0 ? "+" : ""}
-                  {idrFormatter.format(installmentDelta)} ({installmentDelta > 0 ? "+" : ""}
-                  {installmentDeltaPct.toFixed(1)}%)
-                </span>
-              </div>
-            )}
-
-            <div className="space-y-1 pt-3 border-t">
-              <p className="text-xs font-medium text-muted-foreground">Estimasi Total Pembayaran</p>
-              <p className="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-foreground">
-                {idrFormatter.format(totalBayar)}
-              </p>
-            </div>
-
             <div className="grid grid-cols-2 gap-4 pt-3 border-t">
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1">
-                  {method === "annuity" ? "Rentang Bunga" : "Suku Bunga"}
+                  Estimasi Total Bayar
                 </p>
-                <p className="text-sm font-semibold tabular-nums">
-                  {method === "annuity"
-                    ? `${form.bungaFix.percentage}% → ${form.bungaFloating.percentage}%`
-                    : `${form.bungaFix.percentage}% / tahun (${method === "flat" ? "Flat" : "Efektif"})`}
+                <p className="text-base font-bold tracking-tight tabular-nums text-foreground">
+                  {idrFormatter.format(totalBayar)}
                 </p>
               </div>
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1">Total Bunga</p>
-                <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
+                <p className="text-base font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                   {idrFormatter.format(totalBungaYangDibayar)}
                 </p>
               </div>
@@ -951,91 +1053,77 @@ function Index() {
             </div>
           </div>
 
-          {method === "annuity" ? (
-            <div className="space-y-1.5 pt-3 border-t tabular-nums text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-medium">Sisa Saldo Setelah Fixed</span>
-                <span className="font-semibold text-foreground">
-                  {idrFormatter.format(
-                    fixMonthsCount > 0
-                      ? (tableAngsuran[fixMonthsCount - 1]?.saldoPokok ?? 0)
-                      : form.pinjaman.jumlah,
-                  )}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-medium">Total Bunga (Fixed)</span>
-                <span className="font-semibold text-amber-600 dark:text-amber-400">
-                  {idrFormatter.format(totalBungaYangFix)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-medium">Total Bunga (Floating)</span>
-                <span className="font-semibold text-amber-600 dark:text-amber-400">
-                  {idrFormatter.format(totalBungaYangFloat)}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2 pt-4 border-t tabular-nums text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-medium">Pokok / bulan</span>
-                <span className="font-semibold text-foreground">
-                  {idrFormatter.format(tableAngsuran[0]?.angsuranPokok ?? 0)}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-medium">Durasi Total</span>
-                <span className="font-semibold text-foreground">{tableAngsuran.length} Bulan</span>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Full-Width Principal vs Interest Chart */}
-      <AmortizationChart data={yearlyBreakdown} formatter={idrFormatter} />
-
-      {/* Full-Width Amortization Schedule */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-bold tracking-tight">Jadwal Angsuran</h2>
-            <div
-              className="inline-flex rounded-md bg-muted p-0.5 text-xs font-semibold"
-              role="group"
-              aria-label="Tampilan jadwal angsuran"
+          {/* Inline DTI / Affordability Check */}
+          <div className="pt-3 border-t space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowDtiWidget((prev) => !prev)}
+              aria-expanded={showDtiWidget}
+              className="w-full flex items-center justify-between text-xs font-semibold text-foreground hover:text-primary transition-colors"
             >
-              <button
-                type="button"
-                onClick={() => setTableView("yearly")}
-                className={`min-h-10 sm:min-h-8 px-3 py-1 rounded-sm transition-colors ${
-                  tableView === "yearly"
-                    ? "bg-card text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Tahunan
-              </button>
-              <button
-                type="button"
-                onClick={() => setTableView("monthly")}
-                className={`min-h-10 sm:min-h-8 px-3 py-1 rounded-sm transition-colors ${
-                  tableView === "monthly"
-                    ? "bg-card text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Bulanan
-              </button>
-            </div>
+              <span>Cek Rasio Cicilan terhadap Gaji (DTI)</span>
+              <span className="text-primary">{showDtiWidget ? "Tutup" : "Buka"}</span>
+            </button>
+
+            {showDtiWidget && (
+              <div className="p-3 rounded-md bg-background border space-y-2.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                <div className="space-y-1">
+                  <Label htmlFor="inlineIncome" className="text-[11px] font-semibold">
+                    Penghasilan Bersih / Bulan
+                  </Label>
+                  <NumericFormat
+                    id="inlineIncome"
+                    customInput={Input}
+                    className="h-9 text-xs font-semibold bg-background tabular-nums"
+                    value={monthlyIncome}
+                    prefix="Rp "
+                    allowNegative={false}
+                    thousandSeparator="."
+                    decimalSeparator=","
+                    onValueChange={(values) => setMonthlyIncome(values.floatValue ?? 0)}
+                  />
+                </div>
+
+                {monthlyIncome > 0 && (
+                  <div className="space-y-1.5 text-xs tabular-nums">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        {hasFloatingPhase
+                          ? `Fixed ${dtiFixedPct.toFixed(1)}% · Floating ${dtiFloatingPct.toFixed(1)}%`
+                          : `Rasio Cicilan: ${dtiFixedPct.toFixed(1)}%`}
+                      </span>
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded ${dtiStatus.badgeClass}`}
+                      >
+                        {dtiStatus.label}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${dtiStatus.barClass}`}
+                        style={{
+                          width: `${Math.min(100, hasFloatingPhase ? dtiFloatingPct : dtiFixedPct)}%`,
+                        }}
+                      />
+                    </div>
+                    <Link
+                      to="/jangkauan"
+                      className="inline-block text-[11px] font-semibold text-primary hover:underline underline-offset-2 pt-0.5"
+                    >
+                      Hitung jangkauan maksimal lengkap →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Primary Actions in Summary Footer */}
+          <div className="pt-3 border-t flex items-center justify-between gap-2 flex-wrap">
             {isSaving ? (
-              <div className="flex items-center gap-1.5 animate-in slide-in-from-right-2 duration-200">
+              <div className="flex items-center gap-1.5 w-full animate-in slide-in-from-right-2 duration-200">
                 <Input
-                  className="h-9 sm:h-8 w-36 text-xs font-semibold"
+                  className="h-9 flex-1 text-xs font-semibold bg-background"
                   placeholder="Nama skenario..."
                   aria-label="Nama skenario"
                   value={scenarioName}
@@ -1045,7 +1133,7 @@ function Index() {
                 />
                 <Button
                   size="sm"
-                  className="h-9 sm:h-8 px-2.5"
+                  className="h-9 px-2.5"
                   onClick={handleSaveScenario}
                   aria-label="Simpan skenario"
                 >
@@ -1054,64 +1142,121 @@ function Index() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-9 sm:h-8 px-2 text-xs"
+                  className="h-9 px-2 text-xs"
                   onClick={() => setIsSaving(false)}
                 >
                   Batal
                 </Button>
               </div>
             ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-10 sm:h-8 px-3 text-xs font-semibold text-primary gap-1.5"
-                onClick={() => setIsSaving(true)}
-              >
-                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                Simpan
-              </Button>
+              <>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-2.5 text-xs font-semibold gap-1.5"
+                    onClick={() => setIsSaving(true)}
+                  >
+                    <Save className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    Simpan
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-muted-foreground hover:text-primary"
+                    onClick={handleCopyShareLink}
+                    aria-label="Salin tautan simulasi"
+                    title="Salin tautan simulasi"
+                  >
+                    {copiedLink ? (
+                      <Check className="h-4 w-4 text-emerald-500" aria-hidden="true" />
+                    ) : (
+                      <Share2 className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                    onClick={handleReset}
+                    aria-label="Atur ulang simulasi"
+                    title="Atur ulang simulasi"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-3 gap-1.5 text-xs font-semibold"
+                  onClick={handleExportExcel}
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  Export Excel
+                </Button>
+              </>
             )}
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 sm:h-8 sm:w-8 text-muted-foreground hover:text-primary"
-              onClick={handleCopyShareLink}
-              aria-label="Salin tautan simulasi"
-              title="Salin tautan simulasi"
-            >
-              {copiedLink ? (
-                <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-emerald-500" aria-hidden="true" />
-              ) : (
-                <Share2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-              )}
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 sm:h-8 sm:w-8 text-muted-foreground hover:text-destructive"
-              onClick={handleReset}
-              aria-label="Atur ulang simulasi"
-              title="Atur ulang simulasi"
-            >
-              <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-10 sm:h-8 px-3 gap-1.5 text-xs font-semibold ml-1"
-              onClick={handleExportExcel}
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-              Excel
-            </Button>
           </div>
         </div>
+      </div>
 
-        <Card className="border bg-card overflow-hidden">
-          {tableAngsuran.length === 0 || form.pinjaman.jumlah <= 0 ? (
+      {/* Unified Tabbed Analytics Card */}
+      <Card className="border bg-card overflow-hidden">
+        <div
+          role="tablist"
+          aria-label="Analisis simulasi kredit"
+          className="flex items-center justify-between gap-2 px-3 sm:px-4 pt-2.5 border-b bg-muted/20 overflow-x-auto"
+        >
+          <div className="flex items-center gap-1">
+            {(
+              [
+                { id: "chart", label: "Grafik" },
+                { id: "schedule", label: "Jadwal Angsuran" },
+                { id: "extra", label: "Pelunasan Dipercepat" },
+              ] as const
+            ).map((tab) => {
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap -mb-px ${
+                    isSelected
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          {activeTab === "schedule" && yearlyBreakdown.length > 0 && (
+            <button
+              type="button"
+              onClick={toggleAllYears}
+              className="text-xs font-semibold text-primary hover:underline underline-offset-4 shrink-0 pb-2"
+            >
+              {allYearsExpanded ? "Tutup Semua" : "Buka Semua"}
+            </button>
+          )}
+        </div>
+
+        {activeTab === "chart" && (
+          <AmortizationChart
+            embedded
+            data={yearlyBreakdown}
+            formatter={idrFormatter}
+            onSelectYear={handleSelectYearFromChart}
+          />
+        )}
+
+        {activeTab === "schedule" &&
+          (tableAngsuran.length === 0 || form.pinjaman.jumlah <= 0 ? (
             <div className="p-8 text-center space-y-3">
               <p className="text-sm text-muted-foreground">
                 Masukkan plafon pinjaman dan tenor lebih dari 0 untuk melihat jadwal angsuran.
@@ -1125,22 +1270,22 @@ function Index() {
               tabIndex={0}
               role="region"
               aria-label="Tabel Jadwal Angsuran Kredit"
-              className="max-h-[420px] overflow-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="max-h-[440px] overflow-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Table>
                 <TableHeader className="sticky top-0 bg-card z-10 border-b">
                   <TableRow className="hover:bg-transparent border-none">
                     <TableHead
                       scope="col"
-                      className="w-24 text-center px-4 text-xs font-semibold text-muted-foreground"
+                      className="w-28 text-center px-4 text-xs font-semibold text-muted-foreground"
                     >
-                      {tableView === "monthly" ? "Bulan" : "Tahun"}
+                      Tahun
                     </TableHead>
                     <TableHead
                       scope="col"
                       className="text-right px-4 text-xs font-semibold text-muted-foreground"
                     >
-                      {tableView === "monthly" ? "Angsuran" : "Total Angsuran"}
+                      Total Angsuran
                     </TableHead>
                     <TableHead
                       scope="col"
@@ -1163,64 +1308,50 @@ function Index() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {tableView === "monthly"
-                    ? tableAngsuran.map((item) => {
-                        const isTransitionStart =
-                          method === "annuity" &&
-                          fixMonthsCount > 0 &&
-                          fixMonthsCount < tableAngsuran.length &&
-                          item.atMonth === fixMonthsCount + 1;
+                  {yearlyBreakdown.map((item) => {
+                    const isExpanded = expandedYears.has(item.year);
+                    const yearMonths = isExpanded
+                      ? tableAngsuran.filter((m) => m.atYear === item.year)
+                      : [];
 
-                        return (
-                          <Fragment key={item.atMonth}>
-                            {isTransitionStart && (
-                              <TableRow className="bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-50/80 border-y border-amber-200 dark:border-amber-900/50">
-                                <TableCell
-                                  colSpan={5}
-                                  className="py-2.5 px-4 text-xs font-semibold text-amber-800 dark:text-amber-300"
-                                >
-                                  <div className="flex items-center justify-center gap-2">
-                                    <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>
-                                      Masa Floating Dimulai (Bulan ke-{item.atMonth}):{" "}
-                                      {form.bungaFix.percentage}% → {form.bungaFloating.percentage}%
-                                    </span>
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            )}
-                            <TableRow className="hover:bg-muted/40 transition-colors">
-                              <TableCell className="text-center px-4 font-bold text-muted-foreground py-2 tabular-nums">
-                                {item.atMonth}
-                              </TableCell>
-                              <TableCell className="text-right px-4 font-bold text-primary text-sm py-2 tabular-nums">
-                                {idrFormatter.format(item.jumlahAngsuran)}
-                              </TableCell>
-                              <TableCell className="text-right px-4 text-muted-foreground font-medium py-2 tabular-nums">
-                                {idrFormatter.format(item.angsuranPokok)}
-                              </TableCell>
-                              <TableCell className="text-right px-4 text-amber-600 dark:text-amber-500 font-medium py-2 tabular-nums">
-                                {idrFormatter.format(item.angsuranBunga)}
-                              </TableCell>
-                              <TableCell className="text-right px-4 font-mono text-sm font-semibold py-2 tabular-nums">
-                                {idrFormatter.format(item.saldoPokok)}
-                              </TableCell>
-                            </TableRow>
-                          </Fragment>
-                        );
-                      })
-                    : yearlyBreakdown.map((item) => (
-                        <TableRow key={item.year} className="hover:bg-muted/40 transition-colors">
+                    return (
+                      <Fragment key={item.year}>
+                        <TableRow
+                          id={`year-row-${item.year}`}
+                          onClick={() => toggleYearExpanded(item.year)}
+                          className="cursor-pointer hover:bg-muted/40 transition-colors"
+                        >
                           <TableCell className="text-center px-4 py-2">
                             <div className="flex flex-col items-center gap-1">
-                              <span className="font-bold tabular-nums">Thn {item.year}</span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleYearExpanded(item.year);
+                                }}
+                                aria-expanded={isExpanded}
+                                className="inline-flex items-center gap-1 font-bold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown
+                                    className="h-3.5 w-3.5 text-primary"
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <ChevronRight
+                                    className="h-3.5 w-3.5 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                Thn {item.year}
+                              </button>
                               {method === "annuity" && (
                                 <span
                                   className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
                                     item.phase === "fixed"
                                       ? "bg-primary/10 text-primary"
                                       : item.phase === "mixed"
-                                        ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400"
+                                        ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"
                                         : "bg-muted text-muted-foreground"
                                   }`}
                                 >
@@ -1233,26 +1364,55 @@ function Index() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right px-4 font-bold text-primary text-sm py-2 tabular-nums">
+                          <TableCell className="text-right px-4 font-mono font-bold text-primary text-xs sm:text-sm py-2 tabular-nums">
                             {idrFormatter.format(item.totalAngsuran)}
                           </TableCell>
-                          <TableCell className="text-right px-4 text-muted-foreground font-medium py-2 tabular-nums">
+                          <TableCell className="text-right px-4 font-mono text-muted-foreground font-medium text-xs sm:text-sm py-2 tabular-nums">
                             {idrFormatter.format(item.totalPokok)}
                           </TableCell>
-                          <TableCell className="text-right px-4 text-amber-600 dark:text-amber-500 font-medium py-2 tabular-nums">
+                          <TableCell className="text-right px-4 font-mono text-amber-600 dark:text-amber-400 font-medium text-xs sm:text-sm py-2 tabular-nums">
                             {idrFormatter.format(item.totalBunga)}
                           </TableCell>
-                          <TableCell className="text-right px-4 font-mono text-sm font-semibold py-2 tabular-nums">
+                          <TableCell className="text-right px-4 font-mono text-xs sm:text-sm font-semibold py-2 tabular-nums">
                             {idrFormatter.format(item.endingSaldo)}
                           </TableCell>
                         </TableRow>
-                      ))}
+
+                        {isExpanded &&
+                          yearMonths.map((m) => (
+                            <TableRow
+                              key={`m-${m.atMonth}`}
+                              className="bg-muted/25 hover:bg-muted/35 text-xs"
+                            >
+                              <TableCell className="text-center px-4 py-1.5 text-muted-foreground font-medium tabular-nums">
+                                Bln {m.atMonth}
+                              </TableCell>
+                              <TableCell className="text-right px-4 py-1.5 font-mono font-semibold text-primary tabular-nums">
+                                {idrFormatter.format(m.jumlahAngsuran)}
+                              </TableCell>
+                              <TableCell className="text-right px-4 py-1.5 font-mono text-muted-foreground tabular-nums">
+                                {idrFormatter.format(m.angsuranPokok)}
+                              </TableCell>
+                              <TableCell className="text-right px-4 py-1.5 font-mono text-amber-600 dark:text-amber-400 tabular-nums">
+                                {idrFormatter.format(m.angsuranBunga)}
+                              </TableCell>
+                              <TableCell className="text-right px-4 py-1.5 font-mono tabular-nums">
+                                {idrFormatter.format(m.saldoPokok)}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                      </Fragment>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
-          )}
-        </Card>
-      </div>
+          ))}
+
+        {activeTab === "extra" && (
+          <ExtraPaymentSection embedded form={form} totalMonths={tableAngsuran.length} />
+        )}
+      </Card>
 
       <ScenarioComparison
         scenarios={scenarios}
@@ -1261,6 +1421,35 @@ function Index() {
         onToggleCompare={toggleComparison}
         onDelete={handleDeleteScenario}
       />
+
+      {/* Sticky Mobile Summary Bar */}
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t bg-card/95 backdrop-blur-md px-4 py-2.5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-muted-foreground truncate">
+            {hasFloatingPhase ? "Cicilan Fixed / bln" : "Cicilan / bln"}
+          </p>
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="text-base font-bold text-primary tabular-nums">
+              {idrFormatter.format(firstInstallment)}
+            </span>
+            {hasFloatingPhase && (
+              <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400 tabular-nums">
+                → {idrFormatter.format(floatingInstallment)}
+              </span>
+            )}
+          </div>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          className="h-9 px-3 text-xs font-semibold shrink-0"
+          onClick={() =>
+            document.getElementById("ringkasan-cicilan")?.scrollIntoView({ behavior: "smooth" })
+          }
+        >
+          Ringkasan
+        </Button>
+      </div>
     </div>
   );
 }

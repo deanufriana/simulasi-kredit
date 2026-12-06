@@ -239,7 +239,11 @@ export function parseFormFromSearchParams(searchParams: URLSearchParams): KprFor
       ? rawMethod
       : (LOAN_TYPE_PRESETS[loanType].defaultForm.method ?? "annuity");
 
-  const per: TenorUnit = searchParams.get("per") === "month" ? "month" : "year";
+  const perParam = searchParams.get("per");
+  const per: TenorUnit =
+    perParam === "month" || perParam === "year"
+      ? perParam
+      : LOAN_TYPE_PRESETS[loanType].defaultForm.per;
   const presetDefault = LOAN_TYPE_PRESETS[loanType].defaultForm;
 
   const jumlah = parsePositiveNumber(searchParams.get("jumlah"), presetDefault.pinjaman.jumlah);
@@ -436,6 +440,165 @@ export function calculateYearlyBreakdown(
     }
   });
   return Array.from(map.values());
+}
+
+export interface ExtraPaymentInput {
+  extraMonthly: number;
+  lumpSumAmount: number;
+  lumpSumMonth: number;
+}
+
+export interface ExtraPaymentResult {
+  rows: AmortizationRow[];
+  monthsSaved: number;
+  interestSaved: number;
+  originalMonths: number;
+  newMonths: number;
+  originalInterest: number;
+  newInterest: number;
+}
+
+/**
+ * Simulates early payoff by applying extra monthly principal and/or a one-time lump-sum payment.
+ */
+export function calculateExtraPayment(form: KprForm, extra: ExtraPaymentInput): ExtraPaymentResult {
+  const baseline = calculateAmortization(form);
+  const originalMonths = baseline.length;
+  const originalInterest = baseline.reduce((sum, r) => sum + r.angsuranBunga, 0);
+
+  const extraMonthly = Math.max(0, extra.extraMonthly);
+  const lumpSumAmount = Math.max(0, extra.lumpSumAmount);
+  const lumpSumMonth = Math.max(1, Math.round(extra.lumpSumMonth));
+
+  if (originalMonths === 0 || (extraMonthly <= 0 && lumpSumAmount <= 0)) {
+    return {
+      rows: baseline,
+      monthsSaved: 0,
+      interestSaved: 0,
+      originalMonths,
+      newMonths: originalMonths,
+      originalInterest,
+      newInterest: originalInterest,
+    };
+  }
+
+  const { pinjaman, bungaFix, bungaFloating, per } = form;
+  const method: InterestMethod = form.method ?? "annuity";
+  const principal = Math.max(0, pinjaman.jumlah);
+  let saldoPokok = principal;
+
+  const periodePinjamanMonth = originalMonths;
+  const periodeBungaFixMonth = Math.min(
+    periodePinjamanMonth,
+    Math.max(0, Math.round(yearToMonth({ ...bungaFix, per }))),
+  );
+  const periodeBungaFloatMonth = Math.max(0, periodePinjamanMonth - periodeBungaFixMonth);
+
+  const rows: AmortizationRow[] = [];
+
+  if (method === "flat") {
+    const rateDecimal = percentToDecimal(Math.max(0, bungaFix.percentage));
+    const basePokok = principal / periodePinjamanMonth;
+    const baseBunga = (principal * rateDecimal) / 12;
+
+    for (let index = 0; index < periodePinjamanMonth && saldoPokok > 0.01; index++) {
+      const atMonth = index + 1;
+      const angsuranBunga = baseBunga;
+      const lump = atMonth === lumpSumMonth ? lumpSumAmount : 0;
+      const desiredPokok = basePokok + extraMonthly + lump;
+      const angsuranPokok = Math.min(saldoPokok, desiredPokok);
+      const jumlahAngsuran = angsuranPokok + angsuranBunga;
+      saldoPokok = Math.max(0, saldoPokok - angsuranPokok);
+
+      rows.push({
+        atYear: Math.ceil(atMonth / 12),
+        atMonth,
+        jumlahAngsuran,
+        saldoPokok,
+        angsuranPokok,
+        angsuranBunga,
+      });
+    }
+  } else if (method === "effective") {
+    const rateDecimal = percentToDecimal(Math.max(0, bungaFix.percentage));
+    const basePokok = principal / periodePinjamanMonth;
+
+    for (let index = 0; index < periodePinjamanMonth && saldoPokok > 0.01; index++) {
+      const atMonth = index + 1;
+      const angsuranBunga = (saldoPokok * rateDecimal) / 12;
+      const lump = atMonth === lumpSumMonth ? lumpSumAmount : 0;
+      const desiredPokok = basePokok + extraMonthly + lump;
+      const angsuranPokok = Math.min(saldoPokok, desiredPokok);
+      const jumlahAngsuran = angsuranPokok + angsuranBunga;
+      saldoPokok = Math.max(0, saldoPokok - angsuranPokok);
+
+      rows.push({
+        atYear: Math.ceil(atMonth / 12),
+        atMonth,
+        jumlahAngsuran,
+        saldoPokok,
+        angsuranPokok,
+        angsuranBunga,
+      });
+    }
+  } else {
+    // Annuity (fixed -> floating)
+    const fixRate = percentToDecimal(bungaFix.percentage);
+    const floatRate = percentToDecimal(bungaFloating.percentage);
+    const iFix = fixRate / 12;
+    const fixPmt =
+      iFix > 0
+        ? (principal * iFix) / (1 - Math.pow(1 + iFix, -periodePinjamanMonth))
+        : principal / periodePinjamanMonth;
+
+    let floatPmt = fixPmt;
+
+    for (let index = 0; index < periodePinjamanMonth && saldoPokok > 0.01; index++) {
+      const atMonth = index + 1;
+      const isFixPeriod = atMonth <= periodeBungaFixMonth;
+
+      if (atMonth === periodeBungaFixMonth + 1) {
+        const iFloat = floatRate / 12;
+        const nFloat = Math.max(1, periodeBungaFloatMonth);
+        floatPmt =
+          iFloat > 0
+            ? (saldoPokok * iFloat) / (1 - Math.pow(1 + iFloat, -nFloat))
+            : saldoPokok / nFloat;
+      }
+
+      const currentRate = isFixPeriod ? fixRate : floatRate;
+      const scheduledPmt = isFixPeriod ? fixPmt : floatPmt;
+      const angsuranBunga = (saldoPokok * currentRate) / 12;
+      const scheduledPokok = Math.max(0, scheduledPmt - angsuranBunga);
+      const lump = atMonth === lumpSumMonth ? lumpSumAmount : 0;
+      const angsuranPokok = Math.min(saldoPokok, scheduledPokok + extraMonthly + lump);
+      const jumlahAngsuran = angsuranPokok + angsuranBunga;
+
+      saldoPokok = Math.max(0, saldoPokok - angsuranPokok);
+
+      rows.push({
+        atYear: Math.ceil(atMonth / 12),
+        atMonth,
+        jumlahAngsuran,
+        saldoPokok,
+        angsuranPokok,
+        angsuranBunga,
+      });
+    }
+  }
+
+  const newMonths = rows.length;
+  const newInterest = rows.reduce((sum, r) => sum + r.angsuranBunga, 0);
+
+  return {
+    rows,
+    monthsSaved: Math.max(0, originalMonths - newMonths),
+    interestSaved: Math.max(0, originalInterest - newInterest),
+    originalMonths,
+    newMonths,
+    originalInterest,
+    newInterest,
+  };
 }
 
 /**

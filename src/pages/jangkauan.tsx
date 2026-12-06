@@ -4,6 +4,7 @@ import { NumericFormat, type NumberFormatValues } from "react-number-format";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { RangeSlider } from "@/components/ui/range-slider";
 import { AlertCircle, TrendingDown, Landmark, ArrowRight } from "lucide-react";
 import { calculateAffordability } from "@/lib/kpr";
 import { idrFormatter } from "@/lib/utils";
@@ -26,9 +27,11 @@ export default function Jangkauan() {
 
   return (
     <div className="container py-5 sm:py-6 space-y-6">
-      <div className="space-y-1.5 max-w-2xl">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Cek Jangkauan Kredit Anda</h1>
-        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+      <div className="space-y-1 max-w-2xl">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          Cek Jangkauan Kredit Anda
+        </h1>
+        <p className="text-sm text-muted-foreground leading-relaxed">
           Hitung plafon pinjaman dan nilai pembelian maksimal (properti, kendaraan, atau aset
           lainnya) berdasarkan penghasilan bulanan serta cicilan saat ini.
         </p>
@@ -48,21 +51,21 @@ export default function Jangkauan() {
                 customInput={Input}
                 className="h-10 text-base font-bold border border-input bg-background tabular-nums"
                 value={form.income}
-                prefix="Rp. "
+                prefix="Rp "
                 allowNegative={false}
                 thousandSeparator="."
                 decimalSeparator=","
                 onValueChange={(v) => handleChange(v, "income")}
               />
-              <input
-                type="range"
+              <RangeSlider
                 min={3_000_000}
                 max={100_000_000}
                 step={1_000_000}
-                value={Math.min(100_000_000, Math.max(3_000_000, form.income))}
-                onChange={(e) => setForm((prev) => ({ ...prev, income: Number(e.target.value) }))}
-                aria-label="Geser penghasilan bulanan"
-                className="w-full accent-primary cursor-pointer"
+                value={form.income}
+                onChange={(val) => setForm((prev) => ({ ...prev, income: val }))}
+                ariaLabel="Geser penghasilan bulanan"
+                minLabel="Rp 3 Jt"
+                maxLabel="Rp 100 Jt"
               />
               <p className="text-xs text-muted-foreground">
                 Gabungan penghasilan suami &amp; istri jika joint income.
@@ -78,7 +81,7 @@ export default function Jangkauan() {
                 customInput={Input}
                 className="h-10 text-sm border border-input bg-background tabular-nums"
                 value={form.debts}
-                prefix="Rp. "
+                prefix="Rp "
                 allowNegative={false}
                 thousandSeparator="."
                 decimalSeparator=","
@@ -96,7 +99,7 @@ export default function Jangkauan() {
                 customInput={Input}
                 className="h-10 text-sm border border-input bg-background tabular-nums"
                 value={form.dp}
-                prefix="Rp. "
+                prefix="Rp "
                 allowNegative={false}
                 thousandSeparator="."
                 decimalSeparator=","
@@ -133,15 +136,15 @@ export default function Jangkauan() {
                 allowNegative={false}
                 onValueChange={(v) => handleChange(v, "tenor")}
               />
-              <input
-                type="range"
+              <RangeSlider
                 min={1}
                 max={30}
                 step={1}
-                value={Math.min(30, Math.max(1, form.tenor))}
-                onChange={(e) => setForm((prev) => ({ ...prev, tenor: Number(e.target.value) }))}
-                aria-label="Geser tenor KPR"
-                className="w-full accent-primary cursor-pointer"
+                value={form.tenor}
+                onChange={(val) => setForm((prev) => ({ ...prev, tenor: val }))}
+                ariaLabel="Geser tenor KPR"
+                minLabel="1 Thn"
+                maxLabel="30 Thn"
               />
             </div>
           </div>
@@ -242,8 +245,10 @@ export default function Jangkauan() {
       </div>
 
       {/* Hairline-divided 3-column tips strip */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-foreground">Tips Meningkatkan Jangkauan</h3>
+      <div className="space-y-4">
+        <h2 className="text-lg font-bold tracking-tight text-foreground">
+          Tips Meningkatkan Jangkauan
+        </h2>
         <div className="border rounded-lg bg-card grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
           {[
             {
@@ -259,8 +264,8 @@ export default function Jangkauan() {
               desc: "Menambah masa kredit memperkecil cicilan bulanan, tetapi total bunga ikut bertambah.",
             },
           ].map((tip) => (
-            <div key={tip.title} className="p-5 space-y-1.5">
-              <h4 className="text-xs font-bold text-foreground">{tip.title}</h4>
+            <div key={tip.title} className="p-4 sm:p-5 space-y-1.5">
+              <h3 className="text-xs font-bold text-foreground">{tip.title}</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">{tip.desc}</p>
             </div>
           ))}

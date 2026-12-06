@@ -3,6 +3,7 @@ import {
   DEFAULT_FORM,
   calculateAffordability,
   calculateAmortization,
+  calculateExtraPayment,
   estimateEffectiveRateFromFlat,
   parseFormFromSearchParams,
   type KprForm,
@@ -140,6 +141,18 @@ describe("parseFormFromSearchParams", () => {
   it("returns null when no calculator params are present", () => {
     expect(parseFormFromSearchParams(new URLSearchParams())).toBeNull();
   });
+
+  it("falls back to preset tenor unit when per param is omitted", () => {
+    const params = new URLSearchParams({
+      type: "kur",
+      method: "effective",
+    });
+    const parsed = parseFormFromSearchParams(params);
+    expect(parsed?.loanType).toBe("kur");
+    expect(parsed?.method).toBe("effective");
+    expect(parsed?.per).toBe("month");
+    expect(parsed?.pinjaman.periode).toBe(36);
+  });
 });
 
 describe("calculateAffordability", () => {
@@ -183,5 +196,42 @@ describe("calculateAffordability", () => {
     expect(res.maxLoan).toBe(0);
     expect(res.maxPropertyPrice).toBe(0);
     expect(res.dti).toBe(0);
+  });
+});
+
+describe("calculateExtraPayment", () => {
+  it("matches baseline with zero savings when no extra payment is provided", () => {
+    const res = calculateExtraPayment(DEFAULT_FORM, {
+      extraMonthly: 0,
+      lumpSumAmount: 0,
+      lumpSumMonth: 12,
+    });
+    expect(res.monthsSaved).toBe(0);
+    expect(res.interestSaved).toBe(0);
+    expect(res.newMonths).toBe(180);
+    expect(res.rows).toHaveLength(180);
+  });
+
+  it("shortens loan tenor and saves interest with extra monthly payment", () => {
+    const res = calculateExtraPayment(DEFAULT_FORM, {
+      extraMonthly: 1_500_000,
+      lumpSumAmount: 0,
+      lumpSumMonth: 12,
+    });
+    expect(res.monthsSaved).toBeGreaterThan(24);
+    expect(res.interestSaved).toBeGreaterThan(50_000_000);
+    expect(res.newMonths).toBeLessThan(res.originalMonths);
+    expect(res.rows[res.rows.length - 1].saldoPokok).toBeCloseTo(0, 2);
+  });
+
+  it("reduces floating payment and saves interest with a lump-sum payment at month 36", () => {
+    const res = calculateExtraPayment(DEFAULT_FORM, {
+      extraMonthly: 0,
+      lumpSumAmount: 100_000_000,
+      lumpSumMonth: 36,
+    });
+    expect(res.interestSaved).toBeGreaterThan(80_000_000);
+    expect(res.rows[35].saldoPokok).toBeLessThan(350_000_000);
+    expect(res.rows[res.rows.length - 1].saldoPokok).toBeCloseTo(0, 2);
   });
 });
