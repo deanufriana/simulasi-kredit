@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -14,6 +14,7 @@ import {
 export default function Panduan() {
   return (
     <section className="container py-5 sm:py-6 space-y-6">
+      <title>Panduan Kredit - Simulasi Kredit</title>
       <div className="space-y-1 max-w-2xl">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Memahami Perhitungan Kredit

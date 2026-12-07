@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { NumericFormat, type NumberFormatValues } from "react-number-format";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,6 +65,7 @@ export default function Jangkauan() {
 
   return (
     <div className="container py-5 sm:py-6 space-y-6">
+      <title>Cek Jangkauan - Simulasi Kredit</title>
       <div className="space-y-1 max-w-2xl">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Cek Jangkauan Kredit Anda

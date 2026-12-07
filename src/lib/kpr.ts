@@ -1,4 +1,3 @@
-import type { YearlyBreakdown } from "@/components/AmortizationChart";
 import { percentToDecimal, yearToMonth } from "@/constant/formula";
 
 export type InterestMethod = "annuity" | "flat" | "effective";
@@ -6,8 +5,8 @@ export type LoanType = "kpr" | "kendaraan" | "kta" | "kur";
 export type TenorUnit = "year" | "month";
 
 export interface KprForm {
-  loanType?: LoanType;
-  method?: InterestMethod;
+  loanType: LoanType;
+  method: InterestMethod;
   per: TenorUnit;
   pinjaman: {
     jumlah: number;
@@ -43,6 +42,15 @@ export interface AmortizationRow {
   saldoPokok: number;
   angsuranPokok: number;
   angsuranBunga: number;
+}
+
+export interface YearlyBreakdown {
+  year: number;
+  totalAngsuran: number;
+  totalPokok: number;
+  totalBunga: number;
+  endingSaldo: number;
+  phase: "fixed" | "floating" | "mixed";
 }
 
 export interface AffordabilityInput {
@@ -313,8 +321,7 @@ export function estimateEffectiveRateFromFlat(
  * Computes the monthly amortization schedule for annuity (fixed+floating), flat, or effective loans.
  */
 export function calculateAmortization(form: KprForm): AmortizationRow[] {
-  const { pinjaman, bungaFix, bungaFloating, per } = form;
-  const method: InterestMethod = form.method ?? "annuity";
+  const { pinjaman, bungaFix, bungaFloating, per, method } = form;
   const principal = Math.max(0, pinjaman.jumlah);
   let saldoPokok = principal;
 
@@ -482,8 +489,7 @@ export function calculateExtraPayment(form: KprForm, extra: ExtraPaymentInput): 
     };
   }
 
-  const { pinjaman, bungaFix, bungaFloating, per } = form;
-  const method: InterestMethod = form.method ?? "annuity";
+  const { pinjaman, bungaFix, bungaFloating, per, method } = form;
   const principal = Math.max(0, pinjaman.jumlah);
   let saldoPokok = principal;
 

@@ -1,7 +1,7 @@
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import React from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();

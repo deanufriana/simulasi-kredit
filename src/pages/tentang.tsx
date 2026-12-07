@@ -16,6 +16,7 @@ export default function Tentang() {
 
   return (
     <div className="container py-5 sm:py-6 space-y-6">
+      <title>Tentang - Simulasi Kredit</title>
       {/* Hero / Vision Section */}
       <section className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">

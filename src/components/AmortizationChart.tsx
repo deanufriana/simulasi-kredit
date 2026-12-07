@@ -1,14 +1,6 @@
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-export interface YearlyBreakdown {
-  year: number;
-  totalAngsuran: number;
-  totalPokok: number;
-  totalBunga: number;
-  endingSaldo: number;
-  phase: "fixed" | "floating" | "mixed";
-}
+import type { YearlyBreakdown } from "@/lib/kpr";
 
 interface AmortizationChartProps {
   data: YearlyBreakdown[];

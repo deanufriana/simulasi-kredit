@@ -20,6 +20,8 @@ describe("calculateAmortization", () => {
 
   it("handles 0-year fixed period (pure floating) using full principal", () => {
     const form: KprForm = {
+      loanType: "kpr",
+      method: "annuity",
       per: "year",
       pinjaman: { jumlah: 500_000_000, periode: 10 },
       bungaFix: { percentage: 5.5, periode: 0, total: 0 },
@@ -34,6 +36,8 @@ describe("calculateAmortization", () => {
 
   it("handles full-fixed loan with no floating phase", () => {
     const form: KprForm = {
+      loanType: "kpr",
+      method: "annuity",
       per: "year",
       pinjaman: { jumlah: 300_000_000, periode: 5 },
       bungaFix: { percentage: 6, periode: 5, total: 0 },
@@ -47,6 +51,8 @@ describe("calculateAmortization", () => {
 
   it("handles 0% interest across both phases", () => {
     const form: KprForm = {
+      loanType: "kpr",
+      method: "annuity",
       per: "year",
       pinjaman: { jumlah: 120_000_000, periode: 10 },
       bungaFix: { percentage: 0, periode: 3, total: 0 },

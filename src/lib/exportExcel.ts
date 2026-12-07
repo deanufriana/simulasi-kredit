@@ -1,6 +1,6 @@
 import type { SheetData } from "write-excel-file/browser";
 import { yearToMonth } from "@/constant/formula";
-import type { AmortizationRow, InterestMethod, KprForm } from "@/lib/kpr";
+import type { AmortizationRow, KprForm } from "@/lib/kpr";
 
 /**
  * Exports the amortization schedule as a formula-driven Excel (.xlsx) workbook.
@@ -10,7 +10,7 @@ export async function exportKprExcel(
   tableAngsuran: AmortizationRow[],
   fixMonthsCount: number,
 ): Promise<void> {
-  const method: InterestMethod = form.method ?? "annuity";
+  const { method } = form;
   const currencyFmt = '"Rp"#,##0';
   const percentFmt = "0.00%";
   const totalMonths = yearToMonth({ ...form.pinjaman, per: form.per });
@@ -32,8 +32,8 @@ export async function exportKprExcel(
         fontWeight: "bold",
         fontSize: 16,
         align: "center",
-        span: 5,
-      } as any,
+        columnSpan: 5,
+      },
     ],
     [
       { value: "INPUT DATA PINJAMAN (Dapat diubah)", fontWeight: "bold", fontSize: 12 },
